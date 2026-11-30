@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "updated_at": "2026-11-30 15:45",
+  "updated_at": "2026-11-30 15:55",
   "source_url": "https://nitsc.co.jp/cafeteria/",
   "cafeterias": [
     {
@@ -9,7 +9,7 @@
       "short": "ダイニング",
       "source_url": "https://nitsc.co.jp/cafeteria/#cafeteria1",
       "image_url": "https://nitsc.co.jp/userdata/1menu.png",
-      "error": "処理失敗: Invalid format specifier '\"デミグラス煮込\",\"indent\":false' for object of type 'str'",
+      "error": "処理失敗: cannot identify image file <_io.BytesIO object at 0x7aff08bb9940>",
       "closed_days": [],
       "week_status": "ok",
       "stale": false,
@@ -291,7 +291,7 @@
       "short": "トレビ",
       "source_url": "https://nitsc.co.jp/cafeteria/#cafeteria2",
       "image_url": "https://nitsc.co.jp/userdata/2menu.png",
-      "error": "処理失敗: Invalid format specifier '\"デミグラス煮込\",\"indent\":false' for object of type 'str'",
+      "error": "処理失敗: cannot identify image file <_io.BytesIO object at 0x7afefb546160>",
       "closed_days": [
         "土"
       ],
