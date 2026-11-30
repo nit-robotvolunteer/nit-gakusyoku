@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "updated_at": "2026-11-30 13:33",
+  "updated_at": "2026-11-30 15:45",
   "source_url": "https://nitsc.co.jp/cafeteria/",
   "cafeterias": [
     {
@@ -9,7 +9,7 @@
       "short": "ダイニング",
       "source_url": "https://nitsc.co.jp/cafeteria/#cafeteria1",
       "image_url": "https://nitsc.co.jp/userdata/1menu.png",
-      "error": null,
+      "error": "処理失敗: Invalid format specifier '\"デミグラス煮込\",\"indent\":false' for object of type 'str'",
       "closed_days": [],
       "week_status": "ok",
       "stale": false,
@@ -291,7 +291,7 @@
       "short": "トレビ",
       "source_url": "https://nitsc.co.jp/cafeteria/#cafeteria2",
       "image_url": "https://nitsc.co.jp/userdata/2menu.png",
-      "error": null,
+      "error": "処理失敗: Invalid format specifier '\"デミグラス煮込\",\"indent\":false' for object of type 'str'",
       "closed_days": [
         "土"
       ],
