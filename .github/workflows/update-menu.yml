@@ -7,10 +7,6 @@ on:
   # JST 月〜土 08:50（UTC 日〜金 23:50）
   schedule:
     - cron: "50 23 * * 0-5"
-  # 当日変更（overrides.json）を保存したら、すぐにサイトへ反映して「変更のお知らせ」を送る
-  push:
-    branches: [main]
-    paths: ["overrides.json"]
   workflow_dispatch:
     inputs:
       force_reparse:
@@ -29,14 +25,11 @@ on:
         description: "今日の当日変更のお知らせだけを送る（overrides.json の確認用）"
         type: boolean
         default: false
-      change:
-        description: "Discord の /当日変更 から渡される内容（手で入力しない）"
-        type: string
-        default: ""
 
 permissions:
   contents: write
 
+# 当日変更の反映（menu-change.yml）と同時に動かないよう、同じグループで順番待ちにする
 concurrency:
   group: update-menu
   cancel-in-progress: false
@@ -81,7 +74,6 @@ jobs:
           NOTIFY_TARGET: ${{ (inputs.test_only == true || inputs.test_only == 'true') && 'test' || 'prod' }}
           SKIP_IF_NOTIFIED: ${{ (inputs.skip_if_notified == true || inputs.skip_if_notified == 'true') && '1' || '' }}
           CHANGE_NOTICE_ONLY: ${{ (inputs.change_notice_only == true || inputs.change_notice_only == 'true') && '1' || '' }}
-          CHANGE_REQUEST: ${{ inputs.change }}
         run: python fetch_menu.py
 
       - name: Commit and push updated data
