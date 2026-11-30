@@ -163,9 +163,9 @@ def build_gemini_prompt(caf: dict) -> str:
   - text: その行の文字だけ。行頭の空白は含めない。
   - indent: その行が、欄の左端より右（字下げした位置）から書き始めていれば true、左端から書き始めていれば false。
   - 例: 欄が「デミグラス煮込／　　ハンバーグ／青のり／　フレンチフライ／サラダ」（「／」は改行、「　」は字下げ）なら
-    [{"text":"デミグラス煮込","indent":false},{"text":"ハンバーグ","indent":true},{"text":"青のり","indent":false},
-     {"text":"フレンチフライ","indent":true},{"text":"サラダ","indent":false}]
-  - 「休売」「休止」「休み」とだけ書かれた欄は [{"text":"休売","indent":false}] のように、その1行だけ。
+    [{{"text":"デミグラス煮込","indent":false}},{{"text":"ハンバーグ","indent":true}},{{"text":"青のり","indent":false}},
+     {{"text":"フレンチフライ","indent":true}},{{"text":"サラダ","indent":false}}]
+  - 「休売」「休止」「休み」とだけ書かれた欄は [{{"text":"休売","indent":false}}] のように、その1行だけ。
 - kcal: カロリー欄の整数（空欄なら null）。allergens: 赤字のアレルゲン（例 ["卵","乳","小麦"]、無ければ []）。
 - 欄が完全に空白なら lines=[]。
 - 読めない文字を推測で埋めない。漢字・カタカナは日本語の表記で（簡体字にしない）。
