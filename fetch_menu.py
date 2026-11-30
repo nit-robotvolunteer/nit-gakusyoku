@@ -431,6 +431,7 @@ class LocalOCR:
 
 
 SAUCE_LINE_RE = re.compile(r"(ソース|だれ|ダレ|タレ)$")
+FULLWIDTH_PUNCT = str.maketrans({"(": "（", ")": "）", "&": "＆"})
 LABEL_LINE_RE = re.compile(r"^.{0,5}ランチ$")  # 「メガランチ」など、次の料理名にかかる企画名
 NOTE_END_RE = re.compile(r"(す|ん|。|！|!|）|\))$")  # 注意書きの文の終わり
 
@@ -450,7 +451,8 @@ def lines_to_section(lines: list[dict]) -> dict:
     notes: list[str] = []
     in_notes = False
     for ln in lines:
-        text = str(ln.get("text") or "").strip().strip("　")
+        # 読み取るたびに全角・半角がぶれないよう、かっこと「＆」は全角にそろえる
+        text = str(ln.get("text") or "").strip().strip("　").translate(FULLWIDTH_PUNCT)
         if not text:
             continue
         indent = bool(ln.get("indent"))
