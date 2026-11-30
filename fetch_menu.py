@@ -27,7 +27,7 @@ from PIL import Image
 
 from menu_grid import DAY_KEYS, Cell, MenuGrid, cell_image_for_ocr, detect_grid, stitch_cells
 
-PARSER_VERSION = 4  # 読み取り方法・週データの形式を変えたら上げる（キャッシュ無効化して読み直す）
+PARSER_VERSION = 5  # 読み取り方法・週データの形式を変えたら上げる（キャッシュ無効化して読み直す）
 PAGE_URL = "https://nitsc.co.jp/cafeteria/"
 CAFETERIAS = [
     {
@@ -158,28 +158,16 @@ def build_gemini_prompt(caf: dict) -> str:
 出力ルール:
 - days は月〜土の6要素。key は "月"〜"土"、date は "11/26" の形式。
 - sections は区分ごと（上記の順）。category は上記の区分名をそのまま使う。
-- items: 料理を1品ずつ。主菜を先頭、副菜（温玉・サラダ等）を後ろに。欄の中の行を次のルールでまとめる。
-  1. 欄の左端から書き始めている行は、新しい1品の始まり。
-  2. 字下げされた行、「＆」「（」で始まる行は、直前の行の続き。そのままつなげる。
-  3. 「〜ソース」「〜だれ」のようにソース・味付けだけを書いた行は、字下げが無くても直前の料理の一部。半角スペースでつなげる。
-  4. 「メガランチ」のような企画名だけの行は、次の行の料理名の前に半角スペースでつなげる。
-  5. 判断に迷ったら、行をつなげすぎない（別の料理を1品にまとめない）。
-- 実際の欄の並び（「／」は改行、「　」は字下げ）と正しい items の例:
-  「チキングリル／マヨマスタードソース／フライドポテト／　　＆パスタ」→ ["チキングリル マヨマスタードソース", "フライドポテト＆パスタ"]
-  「鶏の竜田揚げ／ヤンニョムソース／春雨サラダ」→ ["鶏の竜田揚げ ヤンニョムソース", "春雨サラダ"]
-  「イタリアンチーズ／　カツレツ／オムレツ＆パスタ」→ ["イタリアンチーズカツレツ", "オムレツ＆パスタ"]
-  「バジルチキン／ハーフメンチカツ／　＆パスタ」→ ["バジルチキン", "ハーフメンチカツ＆パスタ"]
-  「温玉のせ／　ピリ辛焼肉丼／コロッケ」→ ["温玉のせピリ辛焼肉丼", "コロッケ"]
-  「テリヤキ／　月見ハンバーグ／カリーヴルスト／　　（ウィンナー／　　　＆ポテト）」→ ["テリヤキ月見ハンバーグ", "カリーヴルスト（ウィンナー＆ポテト）"]
-  「メガランチ／琉球ポークラフテー重／温玉／サラダ」→ ["メガランチ 琉球ポークラフテー重", "温玉", "サラダ"]
-  「手ごねハンバーグ／　＆チキンステーキ／11時半より販売／致します／オムライスの販売は／休止致します」
-    → items ["手ごねハンバーグ＆チキンステーキ"]、notes ["11時半より販売致します", "オムライスの販売は休止致します"]
-  「極太つけ麺／　魚介とんこつ／　（麺400g）／大盛は／　出来ません」
-    → items ["極太つけ麺 魚介とんこつ（麺400g）"]、notes ["大盛は出来ません"]
-- status: 「休売」「休止」「休み」などと書かれている欄はその語を入れ、items は空配列。
-- notes: 「11時半より販売致します」「大盛は出来ません」のような注意書きは items でなく notes へ。途中で改行されていても1文につなげる。
+- lines: 欄の上半分（料理名・注意書きが太字で書かれた部分）を、上から1行ずつ、見た目どおりに書き起こす。
+  - 行をつなげたり、まとめたり、並べ替えたりしない。料理の区切りの判断もしない（後でプログラムが行う）。
+  - text: その行の文字だけ。行頭の空白は含めない。
+  - indent: その行が、欄の左端より右（字下げした位置）から書き始めていれば true、左端から書き始めていれば false。
+  - 例: 欄が「デミグラス煮込／　　ハンバーグ／青のり／　フレンチフライ／サラダ」（「／」は改行、「　」は字下げ）なら
+    [{"text":"デミグラス煮込","indent":false},{"text":"ハンバーグ","indent":true},{"text":"青のり","indent":false},
+     {"text":"フレンチフライ","indent":true},{"text":"サラダ","indent":false}]
+  - 「休売」「休止」「休み」とだけ書かれた欄は [{"text":"休売","indent":false}] のように、その1行だけ。
 - kcal: カロリー欄の整数（空欄なら null）。allergens: 赤字のアレルゲン（例 ["卵","乳","小麦"]、無ければ []）。
-- 欄が完全に空白なら items=[], status=null。
+- 欄が完全に空白なら lines=[]。
 - 読めない文字を推測で埋めない。漢字・カタカナは日本語の表記で（簡体字にしない）。
 """
 
@@ -188,13 +176,18 @@ _SECTION_SCHEMA = {
     "type": "object",
     "properties": {
         "category": {"type": "string"},
-        "items": {"type": "array", "items": {"type": "string"}},
-        "status": {"type": "string", "description": "休売・休止・休み など。無ければ空文字"},
-        "notes": {"type": "array", "items": {"type": "string"}},
+        "lines": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {"text": {"type": "string"}, "indent": {"type": "boolean"}},
+                "required": ["text", "indent"],
+            },
+        },
         "kcal": {"type": "integer", "description": "空欄なら 0"},
         "allergens": {"type": "array", "items": {"type": "string"}},
     },
-    "required": ["category", "items", "status", "notes", "kcal", "allergens"],
+    "required": ["category", "lines", "kcal", "allergens"],
 }
 GEMINI_SCHEMA = {
     "type": "object",
@@ -290,6 +283,14 @@ def parse_with_gemini(caf: dict, img_bytes: bytes) -> tuple[dict | None, str]:
     return None, " / ".join(reasons)
 
 
+def section_from_gemini(src: dict | None, category: str) -> dict:
+    src = dict(src or {})
+    if isinstance(src.get("lines"), list):
+        lines = [ln for ln in src["lines"] if isinstance(ln, dict)]
+        src.update(lines_to_section(lines))
+    return normalize_section(src, category)
+
+
 def assemble_from_gemini(caf: dict, data: dict, grid: MenuGrid, today: date) -> dict:
     fallback_dates = week_dates(today)
     by_key = {str(d.get("key")): d for d in data.get("days", []) if isinstance(d, dict)}
@@ -302,7 +303,7 @@ def assemble_from_gemini(caf: dict, data: dict, grid: MenuGrid, today: date) -> 
             match = next((s for s in src_secs if str(s.get("category", "")).strip() == cat), None)
             if match is None and ri < len(src_secs):
                 match = src_secs[ri]
-            sec = normalize_section(match or {}, cat)
+            sec = section_from_gemini(match, cat)
             # 罫線検出で「完全な空欄」と分かっている欄は、AIの出力より優先して空にする（幻覚対策）
             if grid.ok and ri < len(grid.rows) and grid.rows[ri][key].is_blank:
                 sec = empty_section(cat)
@@ -316,7 +317,7 @@ def assemble_from_gemini(caf: dict, data: dict, grid: MenuGrid, today: date) -> 
         match = next((s for s in weekly_src if str(s.get("category", "")).strip() == cat), None)
         if match is None and i < len(weekly_src):
             match = weekly_src[i]
-        sec = normalize_section(match or {}, cat)
+        sec = section_from_gemini(match, cat)
         if i < len(grid.extras) and grid.extras[i].is_blank:
             sec = empty_section(cat)
         weekly.append(sec)
@@ -430,25 +431,57 @@ class LocalOCR:
 
 
 SAUCE_LINE_RE = re.compile(r"(ソース|だれ|ダレ|タレ)$")
+LABEL_LINE_RE = re.compile(r"^.{0,5}ランチ$")  # 「メガランチ」など、次の料理名にかかる企画名
+NOTE_END_RE = re.compile(r"(す|ん|。|！|!|）|\))$")  # 注意書きの文の終わり
 
 
-def join_wrapped_lines(lines: list[tuple[float, float, float, str, float]], cell_w: float) -> list[str]:
-    """字下げされた行を前行の続きとみなして連結する（「ジャンダレチキン / 　ステーキ」→1品）"""
+def lines_to_section(lines: list[dict]) -> dict:
+    """欄の行（text と字下げ indent）から、料理（items）と注意書き（notes）を組み立てる。
+
+    ルール
+      1. 左端から書き始めた行は、新しい1品
+      2. 字下げした行・「＆」「（」で始まる行は、直前の行の続き（そのままつなげる）
+      3. 「〜ソース」「〜だれ」だけの行は、字下げが無くても直前の料理の一部（半角スペースでつなげる）
+      4. 「メガランチ」のような企画名だけの行は、次の料理名の前にかかる（半角スペースでつなげる）
+      5. 注意書き（「〜致します」「〜出来ません」など）が出てきたら、以降の行は注意書き。
+         文が終わるまでの行は1文につなげる（「11時半より販売／致します」→ 1文）
+    """
+    items: list[str] = []
+    notes: list[str] = []
+    in_notes = False
+    for ln in lines:
+        text = str(ln.get("text") or "").strip().strip("　")
+        if not text:
+            continue
+        indent = bool(ln.get("indent"))
+        if in_notes:
+            if notes and not NOTE_END_RE.search(notes[-1]):
+                notes[-1] += text
+            else:
+                notes.append(text)
+            continue
+        if items and (indent or text[0] in "（(＆&"):
+            items[-1] += text
+        elif items and SAUCE_LINE_RE.search(text):
+            items[-1] += " " + text
+        elif items and LABEL_LINE_RE.match(items[-1]):
+            items[-1] += " " + text
+        else:
+            items.append(text)
+        if NOTE_RE.search(items[-1]):
+            notes.append(items.pop())
+            in_notes = True
+    return {"items": items, "notes": notes}
+
+
+def ocr_lines_with_indent(lines: list[tuple[float, float, float, str, float]], cell_w: float) -> list[dict]:
+    """OCR結果を上から並べ、欄の左端からの字下げを判定して lines_to_section 用の形にする"""
     lines = [l for l in lines if l[3] and l[4] >= 0.45]
     if not lines:
         return []
     lines.sort(key=lambda l: l[1])
     left = min(l[0] for l in lines)
-    items: list[str] = []
-    for x0, _yc, _x1, txt, _s in lines:
-        indented = (x0 - left) > cell_w * 0.06
-        if items and (indented or txt[:1] in "（(＆&"):
-            items[-1] += txt
-        elif items and SAUCE_LINE_RE.search(txt):
-            items[-1] += " " + txt  # 「マヨマスタードソース」など、字下げが無くても直前の料理の一部
-        else:
-            items.append(txt)
-    return items
+    return [{"text": txt, "indent": (x0 - left) > cell_w * 0.06} for x0, _yc, _x1, txt, _s in lines]
 
 
 def clean_ocr_text(s: str) -> str:
@@ -494,15 +527,16 @@ def ocr_cell(ocr: LocalOCR, img: Image.Image, cell: Cell, category: str, diction
     if cell.is_blank:
         return empty_section(category)
     pre = cell_image_for_ocr(img, cell)
-    lines = ocr.read_lines(pre)
-    raw_items = join_wrapped_lines(lines, pre.width)
-    items = []
-    for t in raw_items:
-        t = clean_ocr_text(t)
+    raw = ocr_lines_with_indent(ocr.read_lines(pre), pre.width)
+    lines = []
+    for ln in raw:
+        t = clean_ocr_text(ln["text"])
         if not t or re.fullmatch(r"[\W\d_a-zA-Z]{1,2}", t):
             continue
-        items.append(correct_with_dictionary(t, dictionary))
-    return normalize_section({"items": items}, category)
+        lines.append({"text": t, "indent": ln["indent"]})
+    built = lines_to_section(lines)
+    built["items"] = [correct_with_dictionary(t, dictionary) for t in built["items"]]
+    return normalize_section(built, category)
 
 
 def ocr_header_dates(ocr: LocalOCR, img: Image.Image, grid: MenuGrid) -> dict[str, str]:
@@ -742,6 +776,14 @@ def load_overrides() -> list[dict]:
     return [c for c in changes if isinstance(c, dict)]
 
 
+def parse_change_date(value) -> date | None:
+    m = re.fullmatch(r"\s*(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})\s*", str(value or ""))
+    try:
+        return date(int(m.group(1)), int(m.group(2)), int(m.group(3))) if m else None
+    except ValueError:
+        return None
+
+
 def _squash(s: str) -> str:
     return re.sub(r"\s+", "", str(s or ""))
 
@@ -775,6 +817,44 @@ def _all_sections(caf: dict):
         yield from slot.get("weekly") or []
 
 
+def same_target(a: dict, b: dict) -> bool:
+    """同じ日・同じ食堂・同じ区分の変更か（書き方の揺れは吸収する）"""
+    da, db = parse_change_date(a.get("date")), parse_change_date(b.get("date"))
+    ca, cb = find_cafeteria(CAFETERIAS, a.get("cafeteria")), find_cafeteria(CAFETERIAS, b.get("cafeteria"))
+    return bool(da and da == db and ca and cb and ca["id"] == cb["id"]
+                and _squash(a.get("category")) == _squash(b.get("category")))
+
+
+def apply_change_request(raw: str) -> tuple[str, list[dict]]:
+    """Discord の /当日変更 から届いた登録・取り消しを overrides.json に反映する。
+
+    戻り値: (動作 "add" / "remove", 取り消した変更の一覧)
+    """
+    req = json.loads(raw)
+    action = req.get("action", "add")
+    change = {k: v for k, v in req.items() if k != "action" and v not in (None, "", [])}
+    try:
+        with open(OVERRIDES_PATH, encoding="utf-8") as f:
+            data = json.load(f)
+    except FileNotFoundError:
+        data = {"changes": []}
+    if not isinstance(data, dict):
+        data = {"changes": data if isinstance(data, list) else []}
+    changes = [c for c in data.get("changes", []) if isinstance(c, dict)]
+    removed = [c for c in changes if same_target(c, change)]
+    changes = [c for c in changes if not same_target(c, change)]
+    if action == "add":
+        changes.append(change)
+        print(f"[INFO] 当日変更を登録: {change}")
+    else:
+        print(f"[INFO] 当日変更を取り消し: {change}（{len(removed)} 件）")
+    data["changes"] = changes
+    with open(OVERRIDES_PATH, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+        f.write("\n")
+    return action, removed
+
+
 def restore_overrides(cafeterias: list[dict]) -> None:
     """前回反映した変更を元に戻す（overrides.json から消された変更も元に戻るように、毎回やり直す）"""
     for caf in cafeterias:
@@ -791,11 +871,7 @@ def apply_overrides(cafeterias: list[dict], changes: list[dict]) -> list[dict]:
     applied = []
     for ch in changes:
         label = f"{ch.get('date')} {ch.get('cafeteria')} {ch.get('category')}"
-        m = re.fullmatch(r"\s*(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})\s*", str(ch.get("date") or ""))
-        try:
-            d = date(int(m.group(1)), int(m.group(2)), int(m.group(3))) if m else None
-        except ValueError:
-            d = None
+        d = parse_change_date(ch.get("date"))
         if not d:
             print(f"[WARN] 当日変更の日付が読めません（2026-12-01 の形式で）: {label}")
             continue
@@ -984,6 +1060,33 @@ def build_change_payload(data: dict, today: date, ids: set[str]) -> dict | None:
     return payload
 
 
+def build_cancel_payload(data: dict, today: date, removed: list[dict]) -> dict | None:
+    """今日の当日変更を取り消したときのお知らせ（元のメニューを載せる）"""
+    today_key = WEEKDAY_MAP[today.weekday()]
+    date_label = f"{today.month}/{today.day}（{today_key}）"
+    embeds = []
+    for ch in removed:
+        if parse_change_date(ch.get("date")) != today:
+            continue
+        caf = find_cafeteria(data["cafeterias"], ch.get("cafeteria"))
+        if not caf:
+            continue
+        sec = next((s for s in today_sections(caf, today_key) + [s for d in caf.get("days") or [] if d["key"] == today_key for s in d["sections"]]
+                    if _squash(s["category"]) == _squash(ch.get("category"))), None)
+        if not sec:
+            continue
+        embeds.append({
+            "title": caf["name"],
+            "url": caf["image_url"],
+            "color": next((c["color"] for c in CAFETERIAS if c["id"] == caf["id"]), 0x64748B),
+            "description": f"**{date_label}** の当日変更を取り消しました。元のメニューは次のとおりです。",
+            "fields": [section_field(sec)],
+        })
+    if not embeds:
+        return None
+    return {"content": "**当日変更の取り消し**", "embeds": embeds[:10]}
+
+
 def send_discord(payload: dict, files: list[tuple[str, bytes]]) -> None:
     if not DISCORD_WEBHOOK_URLS:
         print("[INFO] DISCORD_WEBHOOK_URL 未設定のため通知をスキップ")
@@ -1031,6 +1134,14 @@ def main() -> None:
     notified_changes: list[str] = list(prev_raw.get("notified_changes") or [])
     # overrides.json を保存したときの実行（または手動で指定）は「変更のお知らせ」だけを送る
     change_only = os.environ.get("GITHUB_EVENT_NAME") == "push" or bool(os.environ.get("CHANGE_NOTICE_ONLY"))
+    # Discord の /当日変更 から起動されたとき（ワークフローの入力 change に JSON が入る）
+    request_action, removed_changes = None, []
+    if os.environ.get("CHANGE_REQUEST"):
+        try:
+            request_action, removed_changes = apply_change_request(os.environ["CHANGE_REQUEST"])
+            change_only = True
+        except Exception as exc:
+            print(f"[WARN] 当日変更のリクエストを処理できません: {exc}")
     # 本番チャンネルへの送信かどうか（ワークフローが prod / test を渡す）
     to_prod = (os.environ.get("NOTIFY_TARGET") or "prod") == "prod"
     is_schedule = os.environ.get("GITHUB_EVENT_NAME") == "schedule"
@@ -1077,6 +1188,22 @@ def main() -> None:
 
     if today.weekday() == 6:
         print("[INFO] 日曜日のため通知しません")
+        return
+
+    if change_only and request_action == "remove":
+        # 取り消し: 今日の変更をすでに知らせていたら、取り消しも知らせる
+        announced = [
+            c for c in removed_changes
+            if not to_prod or change_id(c, parse_change_date(c.get("date")) or today) in notified_changes
+        ]
+        cancel_payload = build_cancel_payload(payload, today, announced)
+        if cancel_payload and not args.no_discord:
+            send_discord(cancel_payload, [])
+        if to_prod:
+            # 同じ内容をもう一度登録したときに、改めてお知らせが届くようにする
+            gone = {change_id(c, parse_change_date(c.get("date")) or today) for c in removed_changes}
+            payload["notified_changes"] = [i for i in notified_changes if i not in gone]
+            write_menu()
         return
 
     if change_only:
