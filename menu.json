@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "updated_at": "2026-11-30 15:55",
+  "updated_at": "2026-11-30 16:29",
   "source_url": "https://nitsc.co.jp/cafeteria/",
   "cafeterias": [
     {
@@ -9,16 +9,15 @@
       "short": "ダイニング",
       "source_url": "https://nitsc.co.jp/cafeteria/#cafeteria1",
       "image_url": "https://nitsc.co.jp/userdata/1menu.png",
-      "error": "処理失敗: cannot identify image file <_io.BytesIO object at 0x7aff08bb9940>",
+      "error": null,
       "closed_days": [],
       "week_status": "ok",
       "stale": false,
-      "week_start": "2026-11-30",
       "image_hash": "535537e54ea33b5b8b32bf8bfc99060d94ac9c3acfb0a9b964e47427092e1c75",
       "method": "gemini",
       "model": "gemini-3.5-flash-lite",
-      "parser_version": 4,
-      "parsed_at": "2026-11-30 09:01",
+      "parser_version": 5,
+      "parsed_at": "2026-11-30 16:29",
       "days": [
         {
           "key": "月",
@@ -35,7 +34,7 @@
             {
               "category": "日替わりランチ",
               "items": [
-                "チキン南蛮（むね肉） タルタルソース",
+                "チキン南蛮(むね肉) タルタルソース",
                 "ポテトサラダ"
               ],
               "status": null,
@@ -51,7 +50,8 @@
               "category": "日工大ランチ",
               "items": [
                 "デミグラス煮込ハンバーグ",
-                "青のりフレンチフライサラダ"
+                "青のりフレンチフライ",
+                "サラダ"
               ],
               "status": null,
               "notes": [],
@@ -184,8 +184,7 @@
             {
               "category": "日工大ランチ",
               "items": [
-                "サバ味噌煮",
-                "タケノコごはん",
+                "サバ味噌煮タケノコごはん",
                 "サラダ"
               ],
               "status": null,
@@ -229,7 +228,7 @@
             {
               "category": "日工大ランチ",
               "items": [
-                "サーモンフライ タルタルソース",
+                "サーモンフライタルタルソース",
                 "大根サラダ"
               ],
               "status": null,
@@ -258,8 +257,7 @@
             {
               "category": "日替わりランチ",
               "items": [
-                "テリヤキハンバーグ",
-                "ハーフとんかつ",
+                "テリヤキハンバーグハーフとんかつ",
                 "ミニオムレツ"
               ],
               "status": null,
@@ -283,6 +281,7 @@
         }
       ],
       "weekly": [],
+      "week_start": "2026-11-30",
       "next_week": null
     },
     {
@@ -291,18 +290,17 @@
       "short": "トレビ",
       "source_url": "https://nitsc.co.jp/cafeteria/#cafeteria2",
       "image_url": "https://nitsc.co.jp/userdata/2menu.png",
-      "error": "処理失敗: cannot identify image file <_io.BytesIO object at 0x7afefb546160>",
+      "error": null,
       "closed_days": [
         "土"
       ],
       "week_status": "ok",
       "stale": false,
-      "week_start": "2026-11-30",
       "image_hash": "50f6190c48c14c74ec06c009103029ec2574e15c4f995bdcd33cc2ca861273f1",
       "method": "gemini",
       "model": "gemini-3.5-flash-lite",
-      "parser_version": 4,
-      "parsed_at": "2026-11-30 09:01",
+      "parser_version": 5,
+      "parsed_at": "2026-11-30 16:29",
       "days": [
         {
           "key": "月",
@@ -340,7 +338,8 @@
             {
               "category": "日替わりランチ（並）",
               "items": [
-                "イタリアンチーズカツレツ",
+                "イタリアンチーズ",
+                "カツレツ",
                 "オムレツ＆パスタ"
               ],
               "status": null,
@@ -512,6 +511,7 @@
           "allergens": []
         }
       ],
+      "week_start": "2026-11-30",
       "next_week": null
     }
   ],
