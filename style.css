@@ -523,12 +523,12 @@ a {
   font-size: var(--step-1);
   line-height: 1.4;
   overflow-wrap: anywhere;
+  /* 対応ブラウザでは、最後の行が1文字だけ（「すいと／ん」）にならないよう調整 */
+  text-wrap: pretty;
 }
 
+/* 付け合わせ：「＋」は行頭に1つだけ、品の間は「・」 */
 .ticket-sides {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 0;
   margin: 3px 0 0;
   padding: 0;
   list-style: none;
@@ -536,13 +536,18 @@ a {
   font-size: 0.9375rem;
 }
 
-.ticket-sides li::before {
-  content: "＋";
-  margin-right: 1px;
+/* 料理名ごとにひとかたまりで折り返す（途中で「おしん／こ」と切れないように） */
+.ticket-sides li {
+  display: inline-block;
+  max-width: 100%;
 }
 
-.ticket-sides li + li {
-  margin-left: 10px;
+.ticket-sides li:first-child::before {
+  content: "＋ ";
+}
+
+.ticket-sides li + li::before {
+  content: "・";
 }
 
 .ticket-note {
