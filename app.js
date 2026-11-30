@@ -230,15 +230,28 @@ function toFullWidth(text) {
 function ticket(sec, cafId) {
   const hits = sec.allergens.filter((a) => state.avoid.has(a));
   const off = Boolean(sec.status);
-  const cls = ["ticket", off ? "is-off" : "", hits.length ? "is-avoided" : ""].join(" ").trim();
+  const changed = sec.changed;
+  const allergensUnknown = Boolean(changed && changed.allergens_unknown);
+  const cls = ["ticket", off ? "is-off" : "", hits.length ? "is-avoided" : "", changed ? "is-changed" : ""].join(" ").trim();
 
   const stub = el("div", { class: "ticket-stub", "aria-hidden": "true" }, el("span", { text: toFullWidth(sec.category) }));
 
   const body = el("div", { class: "ticket-body" });
   body.append(el("p", { class: "ticket-cat", text: sec.category }));
 
+  // 当日変更: 印と、変更前のメニュー（取り消し線）
+  if (changed) {
+    const orig = changed.original || {};
+    const before = (orig.items || []).join("・") || orig.status || "記載なし";
+    body.append(
+      el("p", { class: "ticket-changed" }, el("span", { class: "ticket-changed-badge", text: "当日変更" })),
+      el("p", { class: "ticket-was" }, el("span", { class: "visually-hidden", text: "変更前: " }), el("s", { text: before }))
+    );
+  }
+
   if (off) {
     body.append(el("p", { class: "ticket-off", text: sec.status }));
+    if (changed && changed.note) body.append(el("p", { class: "ticket-note", text: changed.note }));
   } else {
     const [main, ...sides] = sec.items;
     body.append(el("p", { class: "ticket-main", text: main }));
@@ -246,10 +259,14 @@ function ticket(sec, cafId) {
       body.append(el("ul", { class: "ticket-sides" }, sides.map((s) => el("li", { text: s }))));
     }
     sec.notes.forEach((n) => body.append(el("p", { class: "ticket-note", text: n })));
+    if (changed && changed.note) body.append(el("p", { class: "ticket-note", text: changed.note }));
 
     const meta = el("div", { class: "ticket-meta" });
     if (sec.kcal) meta.append(el("span", { class: "kcal" }, el("b", { text: sec.kcal.toLocaleString("ja-JP") }), " kcal"));
-    if (sec.allergens.length) {
+    if (allergensUnknown) {
+      // 献立表に残っているアレルゲン・カロリーは変更前のメニューのものなので出さない
+      meta.append(el("span", { class: "allergen-unknown", text: "アレルゲン・カロリー未確認" }));
+    } else if (sec.allergens.length) {
       meta.append(
         el(
           "span",
@@ -260,6 +277,9 @@ function ticket(sec, cafId) {
     }
     if (meta.childNodes.length) body.append(meta);
     if (hits.length) body.append(el("p", { class: "ticket-warn", text: `${hits.join("・")}を含みます` }));
+    if (allergensUnknown && state.avoid.size) {
+      body.append(el("p", { class: "ticket-warn", text: "アレルゲンを確認できていません。食堂でご確認ください" }));
+    }
   }
 
   return el("article", { class: cls, "data-caf": cafId }, stub, body);
@@ -269,10 +289,11 @@ function cafeteriaBlock(caf) {
   const w = weekOf(caf) || { days: [], weekly: [] };
   const day = (w.days || []).find((d) => d.key === state.day);
   const secs = [...(day ? day.sections : []), ...(w.weekly || [])].filter(
-    (s) => s.items.length || s.status || s.notes.length
+    (s) => s.items.length || s.status || s.notes.length || s.changed
   );
-  const serving = secs.filter((s) => s.items.length);
-  const off = secs.filter((s) => !s.items.length);
+  // 当日変更のある欄は、休売になった場合も見落とさないよう食券として表示する
+  const serving = secs.filter((s) => s.items.length || s.changed);
+  const off = secs.filter((s) => !s.items.length && !s.changed);
 
   const head = el(
     "header",
@@ -455,6 +476,7 @@ function normSec(s) {
     notes: s.notes || [],
     kcal: s.kcal || null,
     allergens: s.allergens || [],
+    changed: s.changed || null, // 当日変更（overrides.json）
   };
 }
 
