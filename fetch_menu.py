@@ -170,6 +170,7 @@ def build_gemini_prompt(caf: dict) -> str:
   「イタリアンチーズ／　カツレツ／オムレツ＆パスタ」→ ["イタリアンチーズカツレツ", "オムレツ＆パスタ"]
   「バジルチキン／ハーフメンチカツ／　＆パスタ」→ ["バジルチキン", "ハーフメンチカツ＆パスタ"]
   「温玉のせ／　ピリ辛焼肉丼／コロッケ」→ ["温玉のせピリ辛焼肉丼", "コロッケ"]
+  「テリヤキ／　月見ハンバーグ／カリーヴルスト／　　（ウィンナー／　　　＆ポテト）」→ ["テリヤキ月見ハンバーグ", "カリーヴルスト（ウィンナー＆ポテト）"]
   「メガランチ／琉球ポークラフテー重／温玉／サラダ」→ ["メガランチ 琉球ポークラフテー重", "温玉", "サラダ"]
   「手ごねハンバーグ／　＆チキンステーキ／11時半より販売／致します／オムライスの販売は／休止致します」
     → items ["手ごねハンバーグ＆チキンステーキ"]、notes ["11時半より販売致します", "オムライスの販売は休止致します"]
@@ -857,8 +858,8 @@ def format_section_value(sec: dict) -> str:
     ch = sec.get("changed")
     if ch:
         orig = ch.get("original") or {}
-        before = " ・ ".join(orig.get("items") or []) or orig.get("status") or "（記載なし）"
-        lines.append(f"~~{before}~~")
+        before = " ／ ".join(orig.get("items") or []) or orig.get("status") or "（記載なし）"
+        lines.append(f"変更前：~~{before}~~")
     if sec["status"]:
         lines.append(f"*本日{sec['status']}*" if not sec["status"].startswith("本日") else f"*{sec['status']}*")
     elif sec["items"]:
