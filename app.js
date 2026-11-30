@@ -242,10 +242,11 @@ function ticket(sec, cafId) {
   // 当日変更: 印と、変更前のメニュー（取り消し線）
   if (changed) {
     const orig = changed.original || {};
-    const before = (orig.items || []).join("・") || orig.status || "記載なし";
+    // 料理の区切りが分かるよう「／」でつなぐ（長いと折り返して1品に見えるため）
+    const before = (orig.items || []).join(" ／ ") || orig.status || "記載なし";
     body.append(
       el("p", { class: "ticket-changed" }, el("span", { class: "ticket-changed-badge", text: "当日変更" })),
-      el("p", { class: "ticket-was" }, el("span", { class: "visually-hidden", text: "変更前: " }), el("s", { text: before }))
+      el("p", { class: "ticket-was" }, el("span", { class: "ticket-was-label", text: "変更前" }), el("s", { text: before }))
     );
   }
 
