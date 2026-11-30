@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import argparse
+import copy
 import difflib
 import hashlib
 import io
@@ -84,6 +85,8 @@ HEADERS = {
 }
 DISHES_PATH = "dishes.json"
 MENU_PATH = "menu.json"
+OVERRIDES_PATH = "overrides.json"  # 当日変更（食堂の掲示の手書き修正など）を手で登録するファイル
+CHANGE_COLOR = 0xEA580C  # Discord の「変更のお知らせ」の色
 
 STATUS_RE = re.compile(r"^(休売|休止|休み|休業|定休日?|販売なし)$")
 NOTE_RE = re.compile(r"(致します|いたします|より販売|出来ません|できません|ございます|ください|下さい|予定)")
@@ -723,36 +726,172 @@ def place_weeks(caf: dict, sheet: dict | None, crop: bytes, prev_caf: dict, toda
 
 
 # ---------------------------------------------------------------------------
+# 当日変更（overrides.json）
+# ---------------------------------------------------------------------------
+def load_overrides() -> list[dict]:
+    try:
+        with open(OVERRIDES_PATH, encoding="utf-8") as f:
+            data = json.load(f)
+    except FileNotFoundError:
+        return []
+    except Exception as exc:
+        print(f"[WARN] {OVERRIDES_PATH} を読めません（JSONの書き方を確認してください）: {exc}")
+        return []
+    changes = data.get("changes", []) if isinstance(data, dict) else data
+    return [c for c in changes if isinstance(c, dict)]
+
+
+def _squash(s: str) -> str:
+    return re.sub(r"\s+", "", str(s or ""))
+
+
+def find_cafeteria(cafeterias: list[dict], key: str) -> dict | None:
+    """id・正式名・略称のどれでも、部分一致でも見つける（"トレビ" でも "cafeteria2" でも可）"""
+    k = _squash(key)
+    if not k:
+        return None
+    for c in cafeterias:
+        for name in (c["id"], c["name"], c.get("short", "")):
+            n = _squash(name)
+            if n and (k == n or k in n):
+                return c
+    return None
+
+
+def change_id(ch: dict, d: date) -> str:
+    return "|".join([
+        d.isoformat(), _squash(ch.get("cafeteria")), _squash(ch.get("category")),
+        "/".join(str(i) for i in ch.get("items") or []), str(ch.get("status") or ""),
+    ])
+
+
+def _all_sections(caf: dict):
+    for slot in (caf, caf.get("next_week")):
+        if not slot:
+            continue
+        for day in slot.get("days") or []:
+            yield from day.get("sections") or []
+        yield from slot.get("weekly") or []
+
+
+def restore_overrides(cafeterias: list[dict]) -> None:
+    """前回反映した変更を元に戻す（overrides.json から消された変更も元に戻るように、毎回やり直す）"""
+    for caf in cafeterias:
+        for sec in _all_sections(caf):
+            ch = sec.get("changed")
+            if ch and isinstance(ch.get("original"), dict):
+                original = ch["original"]
+                sec.clear()
+                sec.update(original)
+
+
+def apply_overrides(cafeterias: list[dict], changes: list[dict]) -> list[dict]:
+    """当日変更をメニューに反映し、反映した変更の一覧（id・日付・食堂）を返す"""
+    applied = []
+    for ch in changes:
+        label = f"{ch.get('date')} {ch.get('cafeteria')} {ch.get('category')}"
+        m = re.fullmatch(r"\s*(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})\s*", str(ch.get("date") or ""))
+        try:
+            d = date(int(m.group(1)), int(m.group(2)), int(m.group(3))) if m else None
+        except ValueError:
+            d = None
+        if not d:
+            print(f"[WARN] 当日変更の日付が読めません（2026-12-01 の形式で）: {label}")
+            continue
+        caf = find_cafeteria(cafeterias, ch.get("cafeteria"))
+        if not caf:
+            print(f"[WARN] 当日変更の食堂名が見つかりません: {label}")
+            continue
+        mon = monday_of(d).isoformat()
+        slot = next((s for s in (caf, caf.get("next_week")) if s and s.get("week_start") == mon), None)
+        if not slot:
+            print(f"[INFO] 当日変更をスキップ（その週の献立がありません）: {label}")
+            continue
+        key = WEEKDAY_MAP[d.weekday()]
+        day = next((x for x in slot.get("days") or [] if x["key"] == key), None)
+        candidates = list(day["sections"] if day else []) + list(slot.get("weekly") or [])
+        cat = _squash(ch.get("category"))
+        sec = next((x for x in candidates if _squash(x["category"]) == cat), None) or next(
+            (x for x in candidates if cat and (cat in _squash(x["category"]) or _squash(x["category"]) in cat)), None
+        )
+        if not sec:
+            print(f"[WARN] 当日変更の区分名が見つかりません: {label}")
+            continue
+
+        original = copy.deepcopy(sec)
+        items = [str(i).strip() for i in ch.get("items") or [] if str(i).strip()]
+        status = str(ch.get("status") or "").strip() or None
+        kcal = ch.get("kcal")
+        try:
+            kcal = int(str(kcal).replace(",", "")) if kcal not in (None, "") else None
+        except ValueError:
+            kcal = None
+        has_allergens = "allergens" in ch  # 書いていなければ「未確認」として表示する
+        sec.update({
+            "items": items,
+            "status": None if items else status,
+            "notes": [str(n).strip() for n in ch.get("notes") or [] if str(n).strip()],
+            "kcal": kcal,
+            "allergens": [str(a).strip() for a in ch.get("allergens") or [] if str(a).strip()],
+            "changed": {
+                "id": change_id(ch, d),
+                "date": d.isoformat(),
+                "note": str(ch.get("note") or "").strip(),
+                "allergens_unknown": not has_allergens,
+                "original": original,
+            },
+        })
+        applied.append({"id": sec["changed"]["id"], "date": d.isoformat(), "cafeteria": caf["id"]})
+        print(f"[INFO] 当日変更を反映: {label} → {' / '.join(items) or status}")
+    return applied
+
+
+# ---------------------------------------------------------------------------
 # Discord
 # ---------------------------------------------------------------------------
 WARN_MARK = "\u26a0\ufe0e"  # ⚠︎（絵文字ではなく文字として表示させる）
 
 
 def format_section_value(sec: dict) -> str:
-    if sec["status"]:
-        return f"*本日{sec['status']}*" if not sec["status"].startswith("本日") else f"*{sec['status']}*"
     lines = []
-    main, *sides = sec["items"]
-    lines.append(f"**{main}**")
-    if sides:
-        lines.append("＋ " + " ・ ".join(sides))
+    ch = sec.get("changed")
+    if ch:
+        orig = ch.get("original") or {}
+        before = " ・ ".join(orig.get("items") or []) or orig.get("status") or "（記載なし）"
+        lines.append(f"~~{before}~~")
+    if sec["status"]:
+        lines.append(f"*本日{sec['status']}*" if not sec["status"].startswith("本日") else f"*{sec['status']}*")
+    elif sec["items"]:
+        main, *sides = sec["items"]
+        lines.append(f"**{main}**")
+        if sides:
+            lines.append("＋ " + " ・ ".join(sides))
     for n in sec["notes"]:
         lines.append(f"・{n}")
+    if ch and ch.get("note"):
+        lines.append(f"・{ch['note']}")
     meta = []
     if sec["kcal"]:
         meta.append(f"`{sec['kcal']:,} kcal`")
-    if sec["allergens"]:
+    if ch and ch.get("allergens_unknown") and not sec["status"]:
+        meta.append(f"{WARN_MARK} アレルゲン・カロリー未確認")
+    elif sec["allergens"]:
         meta.append(f"{WARN_MARK} " + "・".join(sec["allergens"]))
     if meta:
         lines.append(" ".join(meta))
     return "\n".join(lines)[:1024]
 
 
+def section_field(sec: dict) -> dict:
+    name = f"【{sec['category']}】" + ("　当日変更" if sec.get("changed") else "")
+    return {"name": name[:256], "value": format_section_value(sec), "inline": False}
+
+
 def today_sections(caf: dict, today_key: str) -> list[dict]:
     day = next((d for d in caf.get("days") or [] if d["key"] == today_key), None)
     secs = list(day["sections"]) if day else []
     secs += caf.get("weekly") or []
-    return [s for s in secs if s["items"] or s["status"]]
+    return [s for s in secs if s["items"] or s["status"] or s.get("changed")]
 
 
 def build_discord_payload(data: dict, today: date, crops: dict[str, bytes]) -> tuple[dict, list[tuple[str, bytes]]]:
@@ -781,7 +920,7 @@ def build_discord_payload(data: dict, today: date, crops: dict[str, bytes]) -> t
             secs = []
         embed["description"] = "\n".join(desc)
 
-        serving = [s for s in secs if s["items"]]
+        serving = [s for s in secs if s["items"] or s.get("changed")]
         if not secs and caf.get("week_status") == "missing":
             pass
         elif not secs:
@@ -792,11 +931,7 @@ def build_discord_payload(data: dict, today: date, crops: dict[str, bytes]) -> t
         for sec in secs:
             if sec in has_note_only:
                 continue
-            embed["fields"].append({
-                "name": f"【{sec['category']}】"[:256],
-                "value": format_section_value(sec),
-                "inline": False,
-            })
+            embed["fields"].append(section_field(sec))
         if secs and not serving:
             embed["description"] += "\n\n本日はすべて休止です。"
 
@@ -821,6 +956,31 @@ def build_discord_payload(data: dict, today: date, crops: dict[str, bytes]) -> t
     if SITE_URL:
         payload["content"] = f"今週の献立: <{SITE_URL}>"
     return payload, files
+
+
+def build_change_payload(data: dict, today: date, ids: set[str]) -> dict | None:
+    """今日の当日変更だけをまとめた「変更のお知らせ」"""
+    today_key = WEEKDAY_MAP[today.weekday()]
+    date_label = f"{today.month}/{today.day}（{today_key}）"
+    embeds = []
+    for caf in data["cafeterias"]:
+        secs = [s for s in today_sections(caf, today_key) if (s.get("changed") or {}).get("id") in ids]
+        if not secs:
+            continue
+        embeds.append({
+            "title": caf["name"],
+            "url": caf["image_url"],
+            "color": CHANGE_COLOR,
+            "description": f"**{date_label}** のメニューが変更されています。",
+            "fields": [section_field(s) for s in secs],
+            "footer": {"text": "食堂の掲示などをもとに、手動で反映した変更です。"},
+        })
+    if not embeds:
+        return None
+    payload: dict = {"content": "**当日変更のお知らせ**", "embeds": embeds}
+    if SITE_URL:
+        payload["content"] += f"\n今週の献立: <{SITE_URL}>"
+    return payload
 
 
 def send_discord(payload: dict, files: list[tuple[str, bytes]]) -> None:
@@ -863,9 +1023,13 @@ def main() -> None:
     prev = load_previous()
     try:
         with open(MENU_PATH, encoding="utf-8") as f:
-            last_notified = json.load(f).get("last_notified")
+            prev_raw = json.load(f)
     except Exception:
-        last_notified = None
+        prev_raw = {}
+    last_notified = prev_raw.get("last_notified")
+    notified_changes: list[str] = list(prev_raw.get("notified_changes") or [])
+    # overrides.json を保存したときの実行（または手動で指定）は「変更のお知らせ」だけを送る
+    change_only = os.environ.get("GITHUB_EVENT_NAME") == "push" or bool(os.environ.get("CHANGE_NOTICE_ONLY"))
     # 本番チャンネルへの送信かどうか（ワークフローが prod / test を渡す）
     to_prod = (os.environ.get("NOTIFY_TARGET") or "prod") == "prod"
     is_schedule = os.environ.get("GITHUB_EVENT_NAME") == "schedule"
@@ -889,12 +1053,18 @@ def main() -> None:
             with open(os.path.join(args.save_crops, f"today_{res['id']}.png"), "wb") as f:
                 f.write(crop)
 
+    # 当日変更: 前回の反映をいったん戻してから、overrides.json の内容で反映し直す
+    restore_overrides(cafeterias)
+    applied = apply_overrides(cafeterias, load_overrides())
+    today_change_ids = [a["id"] for a in applied if a["date"] == today.isoformat()]
+
     payload = {
         "schema_version": 2,
         "updated_at": now.strftime("%Y-%m-%d %H:%M"),
         "source_url": PAGE_URL,
         "cafeterias": cafeterias,
         "last_notified": last_notified,  # 本番チャンネルに最後に通知した日（二重通知の防止用）
+        "notified_changes": notified_changes[-50:],  # 本番へ通知済みの当日変更（同じ変更を二度送らない）
     }
 
     def write_menu() -> None:
@@ -907,6 +1077,25 @@ def main() -> None:
     if today.weekday() == 6:
         print("[INFO] 日曜日のため通知しません")
         return
+
+    if change_only:
+        # 本番へはまだ送っていない今日の変更だけ。テスト用チャンネルへは毎回送る
+        ids = {i for i in today_change_ids if not (to_prod and i in notified_changes)}
+        change_payload = build_change_payload(payload, today, ids) if ids else None
+        if args.discord_preview:
+            with open(args.discord_preview, "w", encoding="utf-8") as f:
+                json.dump({"payload": change_payload, "files": []}, f, ensure_ascii=False, indent=2)
+        if not change_payload:
+            print("[INFO] 送っていない今日の当日変更はありません")
+            return
+        if args.no_discord:
+            return
+        send_discord(change_payload, [])
+        if to_prod and DISCORD_WEBHOOK_URLS:
+            payload["notified_changes"] = (notified_changes + sorted(ids))[-50:]
+            write_menu()
+        return
+
     discord_payload, files = build_discord_payload(payload, today, crops)
     if args.discord_preview:
         with open(args.discord_preview, "w", encoding="utf-8") as f:
@@ -921,6 +1110,8 @@ def main() -> None:
     send_discord(discord_payload, files)
     if to_prod and DISCORD_WEBHOOK_URLS:
         payload["last_notified"] = today.isoformat()
+        # 朝の通知に含めた当日変更は、あとで「変更のお知らせ」として重ねて送らない
+        payload["notified_changes"] = (notified_changes + [i for i in today_change_ids if i not in notified_changes])[-50:]
         write_menu()
 
 
