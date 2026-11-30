@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "updated_at": "2026-11-30 08:31",
+  "updated_at": "2026-11-30 09:01",
   "source_url": "https://nitsc.co.jp/cafeteria/",
   "cafeterias": [
     {
@@ -16,8 +16,8 @@
       "image_hash": "535537e54ea33b5b8b32bf8bfc99060d94ac9c3acfb0a9b964e47427092e1c75",
       "method": "gemini",
       "model": "gemini-3.5-flash-lite",
-      "parser_version": 3,
-      "parsed_at": "2026-11-30 08:31",
+      "parser_version": 4,
+      "parsed_at": "2026-11-30 09:01",
       "days": [
         {
           "key": "月",
@@ -257,7 +257,8 @@
             {
               "category": "日替わりランチ",
               "items": [
-                "テリヤキハンバーグ ハーフとんかつ",
+                "テリヤキハンバーグ",
+                "ハーフとんかつ",
                 "ミニオムレツ"
               ],
               "status": null,
@@ -296,12 +297,11 @@
       ],
       "week_status": "ok",
       "stale": false,
-      "week_start": "2026-11-30",
       "image_hash": "50f6190c48c14c74ec06c009103029ec2574e15c4f995bdcd33cc2ca861273f1",
       "method": "gemini",
       "model": "gemini-3.5-flash-lite",
-      "parser_version": 3,
-      "parsed_at": "2026-11-27 14:14",
+      "parser_version": 4,
+      "parsed_at": "2026-11-30 09:01",
       "days": [
         {
           "key": "月",
@@ -310,7 +310,8 @@
             {
               "category": "日替わりランチ（並）",
               "items": [
-                "チキングリルマヨマスタードソースプライドポテト＆パスタ"
+                "チキングリル マヨマスタードソース",
+                "フライドポテト＆パスタ"
               ],
               "status": null,
               "notes": [],
@@ -338,7 +339,8 @@
             {
               "category": "日替わりランチ（並）",
               "items": [
-                "イタリアンチーズカツレツオムレツ＆パスタ"
+                "イタリアンチーズカツレツ",
+                "オムレツ＆パスタ"
               ],
               "status": null,
               "notes": [],
@@ -366,7 +368,8 @@
             {
               "category": "日替わりランチ（並）",
               "items": [
-                "バジルチキンハーフメンチカツ＆パスタ"
+                "バジルチキン",
+                "ハーフメンチカツ＆パスタ"
               ],
               "status": null,
               "notes": [],
@@ -394,7 +397,8 @@
             {
               "category": "日替わりランチ（並）",
               "items": [
-                "鶏の竜田揚げヤンニョムソース春雨サラダ"
+                "鶏の竜田揚げ ヤンニョムソース",
+                "春雨サラダ"
               ],
               "status": null,
               "notes": [],
@@ -431,7 +435,8 @@
             {
               "category": "日替わりランチ（並）",
               "items": [
-                "ポークストロガノフコロッケ"
+                "ポークストロガノフ",
+                "コロッケ"
               ],
               "status": null,
               "notes": [],
@@ -506,6 +511,7 @@
           "allergens": []
         }
       ],
+      "week_start": "2026-11-30",
       "next_week": null
     }
   ],
