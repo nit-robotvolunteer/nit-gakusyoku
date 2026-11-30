@@ -1,0 +1,79 @@
+name: 当日変更の反映
+
+# 当日変更（食堂の掲示での手書き修正など）を、サイトと Discord に反映する専用のワークフロー。
+# 手で実行するものではなく、次の2つから自動で動く。
+#   - overrides.json を GitHub で編集して保存したとき
+#   - Discord の /当日変更 から Cloudflare Worker が起動したとき（入力 change に登録内容が入る）
+on:
+  push:
+    branches: [main]
+    paths: ["overrides.json"]
+  workflow_dispatch:
+    inputs:
+      change:
+        description: "Discord の /当日変更 から渡される内容（Cloudflare Worker が入れる）"
+        type: string
+        default: ""
+      test_only:
+        description: "テスト用チャンネルにだけ通知する"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+# 毎朝の Update Cafeteria Menu と同時に動かないよう、同じグループで順番待ちにする
+concurrency:
+  group: update-menu
+  cancel-in-progress: false
+
+jobs:
+  apply-change:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Cache OCR models
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.pythonLocation }}/lib/python3.11/site-packages/rapidocr/models
+          key: rapidocr-models-v5
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Apply same-day change
+        env:
+          DISCORD_WEBHOOK_URL: ${{ (inputs.test_only == true || inputs.test_only == 'true') && secrets.DISCORD_WEBHOOK_URL_TEST || secrets.DISCORD_WEBHOOK_URL }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          SITE_URL: ${{ vars.SITE_URL }}
+          GEMINI_MODELS: ${{ vars.GEMINI_MODELS }}
+          NOTIFY_TARGET: ${{ (inputs.test_only == true || inputs.test_only == 'true') && 'test' || 'prod' }}
+          # 毎朝の通知は送らず、「当日変更のお知らせ／取り消し」だけを送る
+          CHANGE_NOTICE_ONLY: "1"
+          CHANGE_REQUEST: ${{ inputs.change }}
+        run: python fetch_menu.py
+
+      - name: Commit and push updated data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add menu.json dishes.json overrides.json
+          if git diff --staged --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "chore: apply same-day menu change"
+            git pull --rebase origin main
+            git push
+          fi
