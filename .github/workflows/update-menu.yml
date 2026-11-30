@@ -29,6 +29,10 @@ on:
         description: "今日の当日変更のお知らせだけを送る（overrides.json の確認用）"
         type: boolean
         default: false
+      change:
+        description: "Discord の /当日変更 から渡される内容（手で入力しない）"
+        type: string
+        default: ""
 
 permissions:
   contents: write
@@ -77,13 +81,14 @@ jobs:
           NOTIFY_TARGET: ${{ (inputs.test_only == true || inputs.test_only == 'true') && 'test' || 'prod' }}
           SKIP_IF_NOTIFIED: ${{ (inputs.skip_if_notified == true || inputs.skip_if_notified == 'true') && '1' || '' }}
           CHANGE_NOTICE_ONLY: ${{ (inputs.change_notice_only == true || inputs.change_notice_only == 'true') && '1' || '' }}
+          CHANGE_REQUEST: ${{ inputs.change }}
         run: python fetch_menu.py
 
       - name: Commit and push updated data
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add menu.json dishes.json
+          git add menu.json dishes.json overrides.json
           if git diff --staged --quiet; then
             echo "No changes to commit."
           else
