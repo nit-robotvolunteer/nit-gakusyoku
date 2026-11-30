@@ -703,6 +703,11 @@ a {
   color: var(--ink-2);
 }
 
+.ticket-was-label {
+  margin-right: 6px;
+  font-weight: 700;
+}
+
 .allergen-unknown {
   padding: 0 6px;
   border-radius: 4px;
