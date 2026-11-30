@@ -546,7 +546,8 @@ a {
   content: "＋ ";
 }
 
-.ticket-sides li + li::before {
+/* 区切りの「・」は前の品のうしろに付ける（折り返しても行頭に「・」が来ない） */
+.ticket-sides li:not(:last-child)::after {
   content: "・";
 }
 
