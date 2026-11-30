@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "updated_at": "2026-11-30 16:29",
+  "updated_at": "2026-11-30 16:35",
   "source_url": "https://nitsc.co.jp/cafeteria/",
   "cafeterias": [
     {
@@ -17,7 +17,7 @@
       "method": "gemini",
       "model": "gemini-3.5-flash-lite",
       "parser_version": 5,
-      "parsed_at": "2026-11-30 16:29",
+      "parsed_at": "2026-11-30 16:35",
       "days": [
         {
           "key": "月",
@@ -34,7 +34,7 @@
             {
               "category": "日替わりランチ",
               "items": [
-                "チキン南蛮(むね肉) タルタルソース",
+                "チキン南蛮（むね肉） タルタルソース",
                 "ポテトサラダ"
               ],
               "status": null,
@@ -79,7 +79,8 @@
             {
               "category": "日替わりランチ",
               "items": [
-                "ガーリック豚スタミナ炒め",
+                "ガーリック",
+                "豚スタミナ炒め",
                 "春巻"
               ],
               "status": null,
@@ -184,7 +185,8 @@
             {
               "category": "日工大ランチ",
               "items": [
-                "サバ味噌煮タケノコごはん",
+                "サバ味噌煮",
+                "タケノコごはん",
                 "サラダ"
               ],
               "status": null,
@@ -257,7 +259,8 @@
             {
               "category": "日替わりランチ",
               "items": [
-                "テリヤキハンバーグハーフとんかつ",
+                "テリヤキハンバーグ",
+                "ハーフとんかつ",
                 "ミニオムレツ"
               ],
               "status": null,
@@ -300,7 +303,7 @@
       "method": "gemini",
       "model": "gemini-3.5-flash-lite",
       "parser_version": 5,
-      "parsed_at": "2026-11-30 16:29",
+      "parsed_at": "2026-11-30 16:35",
       "days": [
         {
           "key": "月",
