@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "updated_at": "2026-12-02 08:31",
+  "updated_at": "2026-12-03 03:36",
   "source_url": "https://nitsc.co.jp/cafeteria/",
   "cafeterias": [
     {
@@ -518,6 +518,6 @@
       "next_week": null
     }
   ],
-  "last_notified": "2026-12-02",
+  "last_notified": "2026-12-03",
   "notified_changes": []
 }
