@@ -23,6 +23,8 @@ class Cell:
     x1: int
     y1: int
     ink_ratio: float = 0.0  # セル内部の黒画素率（ほぼ0なら空欄）
+    # 料理名の各行が字下げされているか（上から順）。画像から測るので、AIの判定より確実
+    line_indents: list[bool] = field(default_factory=list)
 
     @property
     def box(self) -> tuple[int, int, int, int]:
@@ -58,6 +60,45 @@ def _cluster(values: list[int], tol: int) -> list[list[int]]:
     return groups
 
 
+def measure_line_indents(inner: np.ndarray) -> list[bool]:
+    """セル内の文字の行を上から順に見つけ、各行が左端から書き始めているか、字下げしているかを返す。
+
+    栄養成分の表はセルの外（下）にあるので、ここに入るのは料理名・注意書きの行だけ。
+    行どうしが接して1つの塊に見えるときは、1行の高さで割って分ける。
+    """
+    if inner.size == 0:
+        return []
+    has_ink = inner.any(axis=1)
+    bands: list[tuple[int, int]] = []
+    start = None
+    for y, v in enumerate(list(has_ink) + [False]):
+        if v and start is None:
+            start = y
+        elif not v and start is not None:
+            if y - start >= 4:  # 汚れ・罫線の残りは無視
+                bands.append((start, y))
+            start = None
+    if not bands:
+        return []
+    heights = sorted(b - a for a, b in bands)
+    unit = float(np.median([h for h in heights if h <= heights[0] * 1.5]))  # 1行の高さ
+    lefts: list[int] = []
+    for a, b in bands:
+        k = max(1, int(round((b - a + 2) / (unit + 2))))  # この塊に入っている行数
+        step = (b - a) / k
+        for i in range(k):
+            s, e = int(round(a + i * step)), int(round(a + (i + 1) * step))
+            m = max(1, int(step * 0.15)) if k > 1 else 0  # 隣の行のはみ出しを避ける
+            seg = inner[s + m:e - m] if e - m > s + m else inner[s:e]
+            xs = np.where(seg.any(axis=0))[0]
+            if xs.size:
+                lefts.append(int(xs.min()))
+    if not lefts:
+        return []
+    base = min(lefts)
+    return [(x - base) > unit * 0.5 for x in lefts]
+
+
 def detect_grid(img: Image.Image) -> MenuGrid:
     gray = np.array(img.convert("L"))
     h, w = gray.shape
@@ -82,7 +123,7 @@ def detect_grid(img: Image.Image) -> MenuGrid:
         pad = 3
         inner = dark[y0 + pad:y1 - pad, x0 + pad:x1 - pad]
         ink = float(inner.mean()) if inner.size else 0.0
-        cells.append(Cell(x0, y0, x1, y1, ink))
+        cells.append(Cell(x0, y0, x1, y1, ink, measure_line_indents(dark[y0 + pad:y1 - pad, x0 + pad:x1 - pad])))
 
     grid = MenuGrid(width=w, height=h)
     if not cells:
