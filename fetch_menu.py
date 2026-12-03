@@ -27,7 +27,7 @@ from PIL import Image
 
 from menu_grid import DAY_KEYS, Cell, MenuGrid, cell_image_for_ocr, detect_grid, stitch_cells
 
-PARSER_VERSION = 5  # 読み取り方法・週データの形式を変えたら上げる（キャッシュ無効化して読み直す）
+PARSER_VERSION = 6  # 読み取り方法・週データの形式を変えたら上げる（キャッシュ無効化して読み直す）
 PAGE_URL = "https://nitsc.co.jp/cafeteria/"
 CAFETERIAS = [
     {
@@ -159,7 +159,7 @@ def build_gemini_prompt(caf: dict) -> str:
 - days は月〜土の6要素。key は "月"〜"土"、date は "11/26" の形式。
 - sections は区分ごと（上記の順）。category は上記の区分名をそのまま使う。
 - lines: 欄の上半分（料理名・注意書きが太字で書かれた部分）を、上から1行ずつ、見た目どおりに書き起こす。
-  - 行をつなげたり、まとめたり、並べ替えたりしない。料理の区切りの判断もしない（後でプログラムが行う）。
+  - 印字された1行が lines の1要素。短い行や、ソース名だけの行も、前後の行とつなげない。まとめたり、並べ替えたりもしない。料理の区切りの判断もしない（後でプログラムが行う）。
   - text: その行の文字だけ。行頭の空白は含めない。
   - indent: その行が、欄の左端より右（字下げした位置）から書き始めていれば true、左端から書き始めていれば false。
   - 例: 欄が「デミグラス煮込／　　ハンバーグ／青のり／　フレンチフライ／サラダ」（「／」は改行、「　」は字下げ）なら
@@ -283,10 +283,13 @@ def parse_with_gemini(caf: dict, img_bytes: bytes) -> tuple[dict | None, str]:
     return None, " / ".join(reasons)
 
 
-def section_from_gemini(src: dict | None, category: str) -> dict:
+def section_from_gemini(src: dict | None, category: str, measured_indents: list[bool] | None = None) -> dict:
     src = dict(src or {})
     if isinstance(src.get("lines"), list):
-        lines = [ln for ln in src["lines"] if isinstance(ln, dict)]
+        lines = [ln for ln in src["lines"] if isinstance(ln, dict) and str(ln.get("text") or "").strip()]
+        # 画像から測った字下げを優先する（行数が合うときだけ。合わなければAIの判定を使う）
+        if measured_indents and len(measured_indents) == len(lines):
+            lines = [{**ln, "indent": ind} for ln, ind in zip(lines, measured_indents)]
         src.update(lines_to_section(lines))
     return normalize_section(src, category)
 
@@ -303,7 +306,8 @@ def assemble_from_gemini(caf: dict, data: dict, grid: MenuGrid, today: date) -> 
             match = next((s for s in src_secs if str(s.get("category", "")).strip() == cat), None)
             if match is None and ri < len(src_secs):
                 match = src_secs[ri]
-            sec = section_from_gemini(match, cat)
+            cell = grid.rows[ri][key] if grid.ok and ri < len(grid.rows) else None
+            sec = section_from_gemini(match, cat, cell.line_indents if cell else None)
             # 罫線検出で「完全な空欄」と分かっている欄は、AIの出力より優先して空にする（幻覚対策）
             if grid.ok and ri < len(grid.rows) and grid.rows[ri][key].is_blank:
                 sec = empty_section(cat)
@@ -317,7 +321,7 @@ def assemble_from_gemini(caf: dict, data: dict, grid: MenuGrid, today: date) -> 
         match = next((s for s in weekly_src if str(s.get("category", "")).strip() == cat), None)
         if match is None and i < len(weekly_src):
             match = weekly_src[i]
-        sec = section_from_gemini(match, cat)
+        sec = section_from_gemini(match, cat, grid.extras[i].line_indents if i < len(grid.extras) else None)
         if i < len(grid.extras) and grid.extras[i].is_blank:
             sec = empty_section(cat)
         weekly.append(sec)
@@ -430,7 +434,6 @@ class LocalOCR:
         return out
 
 
-SAUCE_LINE_RE = re.compile(r"(ソース|だれ|ダレ|タレ)$")
 FULLWIDTH_PUNCT = str.maketrans({"(": "（", ")": "）", "&": "＆"})
 LABEL_LINE_RE = re.compile(r"^.{0,5}ランチ$")  # 「メガランチ」など、次の料理名にかかる企画名
 NOTE_END_RE = re.compile(r"(す|ん|。|！|!|）|\))$")  # 注意書きの文の終わり
@@ -442,9 +445,8 @@ def lines_to_section(lines: list[dict]) -> dict:
     ルール
       1. 左端から書き始めた行は、新しい1品
       2. 字下げした行・「＆」「（」で始まる行は、直前の行の続き（そのままつなげる）
-      3. 「〜ソース」「〜だれ」だけの行は、字下げが無くても直前の料理の一部（半角スペースでつなげる）
-      4. 「メガランチ」のような企画名だけの行は、次の料理名の前にかかる（半角スペースでつなげる）
-      5. 注意書き（「〜致します」「〜出来ません」など）が出てきたら、以降の行は注意書き。
+      3. 「メガランチ」のような企画名だけの行は、次の料理名の前にかかる（半角スペースでつなげる）
+      4. 注意書き（「〜致します」「〜出来ません」など）が出てきたら、以降の行は注意書き。
          文が終わるまでの行は1文につなげる（「11時半より販売／致します」→ 1文）
     """
     items: list[str] = []
@@ -464,8 +466,6 @@ def lines_to_section(lines: list[dict]) -> dict:
             continue
         if items and (indent or text[0] in "（(＆&"):
             items[-1] += text
-        elif items and SAUCE_LINE_RE.search(text):
-            items[-1] += " " + text
         elif items and LABEL_LINE_RE.match(items[-1]):
             items[-1] += " " + text
         else:
