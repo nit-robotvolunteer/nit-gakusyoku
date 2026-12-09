@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "updated_at": "2026-12-09 08:31",
+  "updated_at": "2026-12-09 17:01",
   "source_url": "https://nitsc.co.jp/cafeteria/",
   "cafeterias": [
     {
@@ -9,7 +9,7 @@
       "short": "ダイニング",
       "source_url": "https://nitsc.co.jp/cafeteria/#cafeteria1",
       "image_url": "https://nitsc.co.jp/userdata/1menu.png",
-      "error": "処理失敗: cannot identify image file <_io.BytesIO object at 0x79cf77db5df0>",
+      "error": null,
       "closed_days": [],
       "week_status": "ok",
       "stale": false,
@@ -281,7 +281,7 @@
       "short": "トレビ",
       "source_url": "https://nitsc.co.jp/cafeteria/#cafeteria2",
       "image_url": "https://nitsc.co.jp/userdata/2menu.png",
-      "error": "処理失敗: cannot identify image file <_io.BytesIO object at 0x79cf781cc9a0>",
+      "error": null,
       "closed_days": [
         "土"
       ],
