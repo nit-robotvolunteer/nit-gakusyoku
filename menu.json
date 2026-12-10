@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "updated_at": "2026-12-10 08:31",
+  "updated_at": "2026-12-10 10:47",
   "source_url": "https://nitsc.co.jp/cafeteria/",
   "cafeterias": [
     {
@@ -13,12 +13,11 @@
       "closed_days": [],
       "week_status": "ok",
       "stale": false,
-      "week_start": "2026-12-07",
       "image_hash": "f9ed22ff7bef7a5998c1dc97bd1771cf3b4b2922965d8c6d65175bd86cf779c3",
       "method": "gemini",
       "model": "gemini-3.5-flash-lite",
-      "parser_version": 6,
-      "parsed_at": "2026-12-07 08:31",
+      "parser_version": 7,
+      "parsed_at": "2026-12-10 10:48",
       "days": [
         {
           "key": "月",
@@ -163,7 +162,7 @@
               "category": "日替わりランチ",
               "items": [
                 "ダブルハンバーグ",
-                "スパイスデミソース"
+                "スパイス卍ソース"
               ],
               "status": null,
               "notes": [],
@@ -273,6 +272,7 @@
         }
       ],
       "weekly": [],
+      "week_start": "2026-12-07",
       "next_week": null
     },
     {
@@ -287,12 +287,11 @@
       ],
       "week_status": "ok",
       "stale": false,
-      "week_start": "2026-12-07",
       "image_hash": "0e83f6b32cf1d6b455e3b28fdeb3452602430869cc185b0613df27c864754932",
       "method": "gemini",
       "model": "gemini-3.5-flash-lite",
-      "parser_version": 6,
-      "parsed_at": "2026-12-04 20:42",
+      "parser_version": 7,
+      "parsed_at": "2026-12-10 10:48",
       "days": [
         {
           "key": "月",
@@ -405,7 +404,7 @@
             {
               "category": "鉄板ランチ",
               "items": [
-                "鉄鍋ビビンバ丼"
+                "鉄鋼ピビンバ丼"
               ],
               "status": null,
               "notes": [
@@ -505,6 +504,7 @@
           "allergens": []
         }
       ],
+      "week_start": "2026-12-07",
       "next_week": null
     }
   ],
