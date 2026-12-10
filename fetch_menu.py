@@ -25,9 +25,9 @@ from datetime import date, datetime, timedelta, timezone
 import requests
 from PIL import Image
 
-from menu_grid import DAY_KEYS, Cell, MenuGrid, cell_image_for_ocr, detect_grid, stitch_cells
+from menu_grid import DAY_KEYS, Cell, MenuGrid, cell_image_for_ocr, detect_grid, stitch_cells, width_error
 
-PARSER_VERSION = 6  # 読み取り方法・週データの形式を変えたら上げる（キャッシュ無効化して読み直す）
+PARSER_VERSION = 7  # 読み取り方法・週データの形式を変えたら上げる（キャッシュ無効化して読み直す）
 PAGE_URL = "https://nitsc.co.jp/cafeteria/"
 CAFETERIAS = [
     {
@@ -169,6 +169,8 @@ def build_gemini_prompt(caf: dict) -> str:
 - kcal: カロリー欄の整数（空欄なら null）。allergens: 赤字のアレルゲン（例 ["卵","乳","小麦"]、無ければ []）。
 - 欄が完全に空白なら lines=[]。
 - 読めない文字を推測で埋めない。漢字・カタカナは日本語の表記で（簡体字にしない）。
+- 見えた文字をそのまま書く。料理名としてありそうな言葉に直さない。
+  「卍」「★」「♪」のような記号や、料理名には珍しい字が入っていることもある。その場合も、そのまま書く。
 """
 
 
@@ -283,10 +285,16 @@ def parse_with_gemini(caf: dict, img_bytes: bytes) -> tuple[dict | None, str]:
     return None, " / ".join(reasons)
 
 
+def gemini_lines(src: dict | None) -> list[dict] | None:
+    if not isinstance((src or {}).get("lines"), list):
+        return None
+    return [ln for ln in src["lines"] if isinstance(ln, dict) and str(ln.get("text") or "").strip()]
+
+
 def section_from_gemini(src: dict | None, category: str, measured_indents: list[bool] | None = None) -> dict:
     src = dict(src or {})
-    if isinstance(src.get("lines"), list):
-        lines = [ln for ln in src["lines"] if isinstance(ln, dict) and str(ln.get("text") or "").strip()]
+    lines = gemini_lines(src)
+    if lines is not None:
         # 画像から測った字下げを優先する（行数が合うときだけ。合わなければAIの判定を使う）
         if measured_indents and len(measured_indents) == len(lines):
             lines = [{**ln, "indent": ind} for ln, ind in zip(lines, measured_indents)]
@@ -294,34 +302,165 @@ def section_from_gemini(src: dict | None, category: str, measured_indents: list[
     return normalize_section(src, category)
 
 
-def assemble_from_gemini(caf: dict, data: dict, grid: MenuGrid, today: date) -> dict:
+REREAD_THRESHOLD = 0.5  # 行の幅のずれ（1行の高さ何個ぶんか）。これを超えた欄は拡大して読み直す
+REREAD_MAX_CELLS = 12
+
+
+def _lines_error(texts: list[str], cell: Cell) -> float:
+    """欄の中でいちばん幅が合わない行のずれ（読み直すかどうかの判定用）"""
+    return max((width_error(t, ext, cell.unit) for t, ext in zip(texts, cell.line_extents)), default=0.0)
+
+
+def _lines_error_total(texts: list[str], cell: Cell) -> float:
+    """欄の全行のずれの合計（最初の読みと読み直しのどちらを採るかの比較用）"""
+    return sum(width_error(t, ext, cell.unit) for t, ext in zip(texts, cell.line_extents))
+
+
+def verify_by_width(caf: dict, targets: list[tuple[dict, Cell]], img: Image.Image | None) -> None:
+    """読み取った文字と、画像で測った行の幅を照らし合わせる。
+
+    AIは「スパイス卍ソース」を「スパイスデミソース」のように、ありそうな言葉へ直して読むことがある。
+    文字の幅は種類ごとにほぼ決まっているので、幅が合わない行のある欄だけ拡大して読み直し、
+    幅がより合うほうを採用する。targets は (Geminiの欄データ, その欄のセル)。書き換えはその場で行う。
+    """
+    suspects = []
+    for src, cell in targets:
+        lines = gemini_lines(src)
+        if not lines or len(lines) != len(cell.line_extents):
+            continue  # 行数が合わない欄は幅を比べられない
+        texts = [str(ln["text"]).strip() for ln in lines]
+        err = _lines_error(texts, cell)
+        if err > REREAD_THRESHOLD:
+            suspects.append((src, cell, lines, texts, err))
+    if not suspects or img is None:
+        return
+    suspects = sorted(suspects, key=lambda x: -x[4])[:REREAD_MAX_CELLS]
+    for _src, _cell, _lines, texts, err in suspects:
+        print(f"[INFO] 幅が合わない欄を読み直します（ずれ {err:.2f}）: {' / '.join(texts)}")
+    rereads = reread_cells_with_gemini(caf, [(cell_image_for_ocr(img, c), len(ls)) for _s, c, ls, _t, _e in suspects])
+    if not rereads:
+        print("[WARN] 読み直しに失敗したため、最初の読み取りを使います")
+        return
+    for (src, cell, lines, texts, err), new in zip(suspects, rereads):
+        new = [str(t).strip() for t in (new or []) if str(t).strip()]
+        if len(new) != len(lines) or new == texts:
+            continue
+        old_total, new_total = _lines_error_total(texts, cell), _lines_error_total(new, cell)
+        if new_total < old_total:
+            print(f"[INFO] 読み直しを採用（ずれ合計 {old_total:.2f} → {new_total:.2f}）: {' / '.join(texts)} → {' / '.join(new)}")
+            src["lines"] = [{**ln, "text": t} for ln, t in zip(lines, new)]
+        else:
+            print(f"[INFO] 最初の読み取りのほうが幅に合うため維持: {' / '.join(new)}")
+
+
+def build_reread_prompt(caf: dict, line_counts: list[int]) -> str:
+    counts = "、".join(f"{i + 1}枚目は{n}行" for i, n in enumerate(line_counts))
+    return f"""大学食堂「{caf['name']}」の献立表から、欄を{len(line_counts)}個切り出して拡大した画像です（フォントは創英角ポップ体）。
+各画像の文字を、上から1行ずつ、見えたとおり1文字ずつ書き起こしてください。
+
+- 行数は {counts}。
+- 料理名としてありそうな言葉に直さない。読みやすく整えたり、言葉を足したり省いたりもしない。
+- 「卍」「★」「♪」のような記号や、料理名には珍しい字が入っていることがある。その場合もそのまま書く。
+- 漢字・カタカナは日本語の表記で（簡体字にしない）。行頭の空白は含めない。
+- 出力は {{"cells":[{{"lines":["1行目","2行目"]}}, ...]}} の形で、画像の順に{len(line_counts)}個。
+"""
+
+
+REREAD_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "cells": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {"lines": {"type": "array", "items": {"type": "string"}}},
+                "required": ["lines"],
+            },
+        }
+    },
+    "required": ["cells"],
+}
+
+
+def reread_cells_with_gemini(caf: dict, crops: list[tuple[Image.Image, int]]) -> list[list[str]] | None:
+    """切り出した欄の画像を Gemini でまとめて読み直す。失敗したら None"""
+    if not GEMINI_API_KEY or not crops:
+        return None
+    try:
+        from google import genai
+        from google.genai import types
+    except ImportError:
+        return None
+    client = genai.Client(
+        api_key=GEMINI_API_KEY,
+        http_options=types.HttpOptions(api_version="v1beta", timeout=GEMINI_TIMEOUT_MS),
+    )
+    parts = []
+    for i, (im, _n) in enumerate(crops):
+        buf = io.BytesIO()
+        im.save(buf, format="PNG")
+        parts += [f"{i + 1}枚目", types.Part.from_bytes(data=buf.getvalue(), mime_type="image/png")]
+    parts.append(build_reread_prompt(caf, [n for _im, n in crops]))
+    kw = {"response_mime_type": "application/json", "response_json_schema": REREAD_SCHEMA}
+    try:
+        cfg = types.GenerateContentConfig(thinking_config=types.ThinkingConfig(thinking_level="low"), **kw)
+    except Exception:
+        cfg = types.GenerateContentConfig(**kw)
+    for model in GEMINI_MODELS:
+        try:
+            resp = client.models.generate_content(model=model, contents=parts, config=cfg)
+            cells = json.loads(resp.text).get("cells")
+            if isinstance(cells, list) and len(cells) == len(crops):
+                return [c.get("lines") if isinstance(c, dict) and isinstance(c.get("lines"), list) else [] for c in cells]
+            raise ValueError("欄の数が合いません")
+        except Exception as exc:
+            msg = str(exc).splitlines()[0][:160] if str(exc) else type(exc).__name__
+            print(f"[WARN] 読み直し失敗 model={model}: {msg}")
+    return None
+
+
+def assemble_from_gemini(caf: dict, data: dict, grid: MenuGrid, today: date, img: Image.Image | None = None) -> dict:
     fallback_dates = week_dates(today)
     by_key = {str(d.get("key")): d for d in data.get("days", []) if isinstance(d, dict)}
+
+    def pick(srcs: list[dict], cat: str, i: int) -> dict | None:
+        match = next((s for s in srcs if str(s.get("category", "")).strip() == cat), None)
+        if match is None and i < len(srcs):
+            match = srcs[i]
+        return match
+
+    # まず各欄の読み取り結果とセルを対応づけ、文字の幅で読み違いを確かめる
+    day_matches: dict[str, list[dict | None]] = {}
+    targets: list[tuple[dict, Cell]] = []
+    for key in DAY_KEYS:
+        src_secs = [s for s in (by_key.get(key, {}).get("sections") or []) if isinstance(s, dict)]
+        day_matches[key] = [pick(src_secs, cat, ri) for ri, cat in enumerate(caf["categories"])]
+        for ri, m in enumerate(day_matches[key]):
+            if m is not None and grid.ok and ri < len(grid.rows) and not grid.rows[ri][key].is_blank:
+                targets.append((m, grid.rows[ri][key]))
+    weekly_src = [s for s in (data.get("weekly") or []) if isinstance(s, dict)]
+    weekly_matches = [pick(weekly_src, cat, i) for i, cat in enumerate(caf["extra_categories"])]
+    for i, m in enumerate(weekly_matches):
+        if m is not None and i < len(grid.extras) and not grid.extras[i].is_blank:
+            targets.append((m, grid.extras[i]))
+    verify_by_width(caf, targets, img)
+
     days = []
-    for ri_day, key in enumerate(DAY_KEYS):
-        src = by_key.get(key, {})
-        src_secs = [s for s in (src.get("sections") or []) if isinstance(s, dict)]
+    for key in DAY_KEYS:
         secs = []
         for ri, cat in enumerate(caf["categories"]):
-            match = next((s for s in src_secs if str(s.get("category", "")).strip() == cat), None)
-            if match is None and ri < len(src_secs):
-                match = src_secs[ri]
             cell = grid.rows[ri][key] if grid.ok and ri < len(grid.rows) else None
-            sec = section_from_gemini(match, cat, cell.line_indents if cell else None)
+            sec = section_from_gemini(day_matches[key][ri], cat, cell.line_indents if cell else None)
             # 罫線検出で「完全な空欄」と分かっている欄は、AIの出力より優先して空にする（幻覚対策）
-            if grid.ok and ri < len(grid.rows) and grid.rows[ri][key].is_blank:
+            if cell is not None and cell.is_blank:
                 sec = empty_section(cat)
             secs.append(sec)
-        date_str = norm_date(str(src.get("date") or "")) or fallback_dates[key]
+        date_str = norm_date(str(by_key.get(key, {}).get("date") or "")) or fallback_dates[key]
         days.append({"key": key, "date": date_str, "sections": secs})
 
-    weekly_src = [s for s in (data.get("weekly") or []) if isinstance(s, dict)]
     weekly = []
     for i, cat in enumerate(caf["extra_categories"]):
-        match = next((s for s in weekly_src if str(s.get("category", "")).strip() == cat), None)
-        if match is None and i < len(weekly_src):
-            match = weekly_src[i]
-        sec = section_from_gemini(match, cat, grid.extras[i].line_indents if i < len(grid.extras) else None)
+        sec = section_from_gemini(weekly_matches[i], cat, grid.extras[i].line_indents if i < len(grid.extras) else None)
         if i < len(grid.extras) and grid.extras[i].is_blank:
             sec = empty_section(cat)
         weekly.append(sec)
@@ -673,7 +812,7 @@ def parse_sheet(caf: dict, today: date, prev_caf: dict, ocr_holder: dict, local_
     error = None
     data, info = parse_with_gemini(caf, img_bytes)
     if data:
-        parsed = assemble_from_gemini(caf, data, grid, today)
+        parsed = assemble_from_gemini(caf, data, grid, today, img)
         method, model = "gemini", info
         save_dish_dictionary([i for d in parsed["days"] for s in d["sections"] for i in s["items"]]
                              + [i for s in parsed["weekly"] for i in s["items"]])
