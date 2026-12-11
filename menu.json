@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "updated_at": "2026-12-11 21:22",
+  "updated_at": "2026-12-12 08:31",
   "source_url": "https://nitsc.co.jp/cafeteria/",
   "cafeterias": [
     {
@@ -9,7 +9,7 @@
       "short": "ダイニング",
       "source_url": "https://nitsc.co.jp/cafeteria/#cafeteria1",
       "image_url": "https://nitsc.co.jp/userdata/1menu.png",
-      "error": "処理失敗: cannot identify image file <_io.BytesIO object at 0x7310b4ce5350>",
+      "error": null,
       "closed_days": [],
       "week_status": "ok",
       "stale": false,
@@ -281,7 +281,7 @@
       "short": "トレビ",
       "source_url": "https://nitsc.co.jp/cafeteria/#cafeteria2",
       "image_url": "https://nitsc.co.jp/userdata/2menu.png",
-      "error": "処理失敗: cannot identify image file <_io.BytesIO object at 0x7310a775ed90>",
+      "error": null,
       "closed_days": [
         "土"
       ],
@@ -505,9 +505,227 @@
           "allergens": []
         }
       ],
-      "next_week": null
+      "next_week": {
+        "image_hash": "d177c7580d04962b1dba783fb3addf6ee8619b69d69e6c8fdbe76cad2719d329",
+        "method": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "parser_version": 7,
+        "parsed_at": "2026-12-12 08:31",
+        "days": [
+          {
+            "key": "月",
+            "date": "12/14",
+            "sections": [
+              {
+                "category": "日替わりランチ（並）",
+                "items": [
+                  "チキンステーキ",
+                  "玉ねぎたっぷり和風ガーリックオニオンソース",
+                  "ハーフメンチカツ＆パスタ"
+                ],
+                "status": null,
+                "notes": [],
+                "kcal": 973,
+                "allergens": [
+                  "卵",
+                  "乳",
+                  "小麦"
+                ]
+              },
+              {
+                "category": "鉄板ランチ",
+                "items": [],
+                "status": "休止",
+                "notes": [],
+                "kcal": null,
+                "allergens": []
+              }
+            ]
+          },
+          {
+            "key": "火",
+            "date": "12/15",
+            "sections": [
+              {
+                "category": "日替わりランチ（並）",
+                "items": [
+                  "鶏の竜田揚げ",
+                  "和風ネギ塩ソース",
+                  "ロールキャベツ（デミグラス）"
+                ],
+                "status": null,
+                "notes": [],
+                "kcal": 923,
+                "allergens": [
+                  "卵",
+                  "乳",
+                  "小麦"
+                ]
+              },
+              {
+                "category": "鉄板ランチ",
+                "items": [],
+                "status": "休止",
+                "notes": [],
+                "kcal": null,
+                "allergens": []
+              }
+            ]
+          },
+          {
+            "key": "水",
+            "date": "12/16",
+            "sections": [
+              {
+                "category": "日替わりランチ（並）",
+                "items": [
+                  "温玉のせピリ辛焼肉丼",
+                  "コロッケ"
+                ],
+                "status": null,
+                "notes": [],
+                "kcal": 1288,
+                "allergens": [
+                  "卵",
+                  "乳",
+                  "小麦"
+                ]
+              },
+              {
+                "category": "鉄板ランチ",
+                "items": [],
+                "status": "休止",
+                "notes": [],
+                "kcal": null,
+                "allergens": []
+              }
+            ]
+          },
+          {
+            "key": "木",
+            "date": "12/17",
+            "sections": [
+              {
+                "category": "日替わりランチ（並）",
+                "items": [
+                  "デミチーズハンバーグ",
+                  "ハムカツ＆パスタ"
+                ],
+                "status": null,
+                "notes": [],
+                "kcal": 1055,
+                "allergens": [
+                  "卵",
+                  "乳",
+                  "小麦"
+                ]
+              },
+              {
+                "category": "鉄板ランチ",
+                "items": [
+                  "手ごねハンバーグ＆チキンステーキ"
+                ],
+                "status": null,
+                "notes": [
+                  "11時半より販売致します",
+                  "オムライスの販売は休止致します"
+                ],
+                "kcal": 1239,
+                "allergens": [
+                  "卵",
+                  "乳",
+                  "小麦"
+                ]
+              }
+            ]
+          },
+          {
+            "key": "金",
+            "date": "12/18",
+            "sections": [
+              {
+                "category": "日替わりランチ（並）",
+                "items": [
+                  "とろたまチキングリル",
+                  "カリーヴルスト（ウィンナー＆ポテト）"
+                ],
+                "status": null,
+                "notes": [],
+                "kcal": 1161,
+                "allergens": [
+                  "卵",
+                  "乳",
+                  "小麦"
+                ]
+              },
+              {
+                "category": "鉄板ランチ",
+                "items": [],
+                "status": "休止",
+                "notes": [],
+                "kcal": null,
+                "allergens": []
+              }
+            ]
+          },
+          {
+            "key": "土",
+            "date": "12/19",
+            "sections": [
+              {
+                "category": "日替わりランチ（並）",
+                "items": [],
+                "status": "休み",
+                "notes": [],
+                "kcal": null,
+                "allergens": []
+              },
+              {
+                "category": "鉄板ランチ",
+                "items": [],
+                "status": null,
+                "notes": [],
+                "kcal": null,
+                "allergens": []
+              }
+            ]
+          }
+        ],
+        "weekly": [
+          {
+            "category": "週替わりパスタA",
+            "items": [],
+            "status": null,
+            "notes": [],
+            "kcal": null,
+            "allergens": []
+          },
+          {
+            "category": "週替わりパスタB",
+            "items": [
+              "ベーコンとキノコのクリーム"
+            ],
+            "status": null,
+            "notes": [],
+            "kcal": 672,
+            "allergens": [
+              "乳",
+              "小麦"
+            ]
+          },
+          {
+            "category": "週替わりパスタ夏季",
+            "items": [],
+            "status": null,
+            "notes": [],
+            "kcal": null,
+            "allergens": []
+          }
+        ],
+        "week_start": "2026-12-14"
+      }
     }
   ],
-  "last_notified": "2026-12-11",
+  "last_notified": "2026-12-12",
   "notified_changes": []
 }
