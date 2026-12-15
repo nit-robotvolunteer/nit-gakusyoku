@@ -27,6 +27,7 @@ from PIL import Image
 
 from menu_grid import DAY_KEYS, Cell, MenuGrid, cell_image_for_ocr, detect_grid, stitch_cells, width_error
 
+AUTO_NOTIFY_HOURS = (7, 12)  # 自動実行（Worker・予備の定期実行）が通知してよい時間帯（JST、7時以上12時未満）
 PARSER_VERSION = 7  # 読み取り方法・週データの形式を変えたら上げる（キャッシュ無効化して読み直す）
 PAGE_URL = "https://nitsc.co.jp/cafeteria/"
 CAFETERIAS = [
@@ -1375,6 +1376,11 @@ def main() -> None:
     skip_if_notified = is_schedule or bool(os.environ.get("SKIP_IF_NOTIFIED"))
     if skip_if_notified and last_notified == today.isoformat():
         print("[INFO] 今日はすでに本番へ通知済みのため送信しません")
+        return
+    # 自動実行が大きく遅れて届いた（日付をまたいで深夜に動いた など）ときは、サイトの更新だけで通知しない
+    now_hour = datetime.now(JST).hour
+    if skip_if_notified and not args.date and not (AUTO_NOTIFY_HOURS[0] <= now_hour < AUTO_NOTIFY_HOURS[1]):
+        print(f"[INFO] 自動実行が通知の時間帯（{AUTO_NOTIFY_HOURS[0]}〜{AUTO_NOTIFY_HOURS[1]}時）の外で動いたため送信しません")
         return
     send_discord(discord_payload, files)
     if to_prod and DISCORD_WEBHOOK_URLS:
