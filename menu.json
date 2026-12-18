@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "updated_at": "2026-12-18 11:48",
+  "updated_at": "2026-12-19 08:31",
   "source_url": "https://nitsc.co.jp/cafeteria/",
   "cafeterias": [
     {
@@ -515,9 +515,232 @@
           "allergens": []
         }
       ],
-      "next_week": null
+      "next_week": {
+        "image_hash": "a43f68da3a28e6960c18fd39a1ee2b2eb496f90d706667ed06ebada44a02cd54",
+        "method": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "parser_version": 7,
+        "parsed_at": "2026-12-19 08:31",
+        "days": [
+          {
+            "key": "月",
+            "date": "12/21",
+            "sections": [
+              {
+                "category": "日替わりランチ（並）",
+                "items": [
+                  "バジルチキン",
+                  "ハーフメンチカツ＆パスタ"
+                ],
+                "status": null,
+                "notes": [],
+                "kcal": 1144,
+                "allergens": [
+                  "卵",
+                  "乳",
+                  "小麦"
+                ]
+              },
+              {
+                "category": "鉄板ランチ",
+                "items": [],
+                "status": "休止",
+                "notes": [],
+                "kcal": null,
+                "allergens": []
+              }
+            ]
+          },
+          {
+            "key": "火",
+            "date": "12/22",
+            "sections": [
+              {
+                "category": "日替わりランチ（並）",
+                "items": [
+                  "豚焼肉＆鶏肉のアボカドディップソース",
+                  "ポテトサラダ"
+                ],
+                "status": null,
+                "notes": [],
+                "kcal": 1166,
+                "allergens": [
+                  "卵",
+                  "乳",
+                  "小麦"
+                ]
+              },
+              {
+                "category": "鉄板ランチ",
+                "items": [
+                  "日工大学生限定メニュー",
+                  "学生スパゲティ（トマト＆チーズ）",
+                  "イベントスパゲティ",
+                  "メニューは休止致し",
+                  "ます"
+                ],
+                "status": null,
+                "notes": [],
+                "kcal": 606,
+                "allergens": [
+                  "乳",
+                  "小麦"
+                ]
+              }
+            ]
+          },
+          {
+            "key": "水",
+            "date": "12/23",
+            "sections": [
+              {
+                "category": "日替わりランチ（並）",
+                "items": [
+                  "チキンカツレツ",
+                  "ドライカレーソース",
+                  "ハーフコロッケ＆パスタ"
+                ],
+                "status": null,
+                "notes": [],
+                "kcal": 1122,
+                "allergens": [
+                  "卵",
+                  "乳",
+                  "小麦"
+                ]
+              },
+              {
+                "category": "鉄板ランチ",
+                "items": [
+                  "鉄鍋ビビンバ丼"
+                ],
+                "status": null,
+                "notes": [
+                  "11時半より販売致します",
+                  "オムライスの販売は休止致します"
+                ],
+                "kcal": 1032,
+                "allergens": [
+                  "卵",
+                  "乳",
+                  "小麦",
+                  "えび"
+                ]
+              }
+            ]
+          },
+          {
+            "key": "木",
+            "date": "12/24",
+            "sections": [
+              {
+                "category": "日替わりランチ（並）",
+                "items": [],
+                "status": "休み",
+                "notes": [],
+                "kcal": null,
+                "allergens": []
+              },
+              {
+                "category": "鉄板ランチ",
+                "items": [],
+                "status": null,
+                "notes": [],
+                "kcal": null,
+                "allergens": []
+              }
+            ]
+          },
+          {
+            "key": "金",
+            "date": "12/25",
+            "sections": [
+              {
+                "category": "日替わりランチ（並）",
+                "items": [
+                  "鶏の竜田揚げ",
+                  "ヤンニョムソース",
+                  "スパサラ"
+                ],
+                "status": null,
+                "notes": [],
+                "kcal": 1098,
+                "allergens": [
+                  "卵",
+                  "乳",
+                  "小麦"
+                ]
+              },
+              {
+                "category": "鉄板ランチ",
+                "items": [],
+                "status": "休止",
+                "notes": [],
+                "kcal": null,
+                "allergens": []
+              }
+            ]
+          },
+          {
+            "key": "土",
+            "date": "12/26",
+            "sections": [
+              {
+                "category": "日替わりランチ（並）",
+                "items": [
+                  "休業日"
+                ],
+                "status": null,
+                "notes": [],
+                "kcal": null,
+                "allergens": []
+              },
+              {
+                "category": "鉄板ランチ",
+                "items": [],
+                "status": null,
+                "notes": [],
+                "kcal": null,
+                "allergens": []
+              }
+            ]
+          }
+        ],
+        "weekly": [
+          {
+            "category": "週替わりパスタA",
+            "items": [],
+            "status": null,
+            "notes": [],
+            "kcal": null,
+            "allergens": []
+          },
+          {
+            "category": "週替わりパスタB",
+            "items": [
+              "ポルチーニ茸のクリームソース"
+            ],
+            "status": null,
+            "notes": [],
+            "kcal": 806,
+            "allergens": [
+              "乳",
+              "小麦"
+            ]
+          },
+          {
+            "category": "週替わりパスタ夏季",
+            "items": [],
+            "status": null,
+            "notes": [],
+            "kcal": null,
+            "allergens": []
+          }
+        ],
+        "week_start": "2026-12-21"
+      }
     }
   ],
-  "last_notified": "2026-12-18",
+  "last_notified": "2026-12-19",
   "notified_changes": []
 }
