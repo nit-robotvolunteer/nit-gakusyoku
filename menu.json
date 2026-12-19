@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "updated_at": "2026-12-19 08:31",
+  "updated_at": "2026-12-19 11:44",
   "source_url": "https://nitsc.co.jp/cafeteria/",
   "cafeterias": [
     {
@@ -9,7 +9,7 @@
       "short": "ダイニング",
       "source_url": "https://nitsc.co.jp/cafeteria/#cafeteria1",
       "image_url": "https://nitsc.co.jp/userdata/1menu.png",
-      "error": null,
+      "error": "処理失敗: cannot identify image file <_io.BytesIO object at 0x7f6568d35170>",
       "closed_days": [],
       "week_status": "ok",
       "stale": false,
@@ -292,7 +292,7 @@
       "short": "トレビ",
       "source_url": "https://nitsc.co.jp/cafeteria/#cafeteria2",
       "image_url": "https://nitsc.co.jp/userdata/2menu.png",
-      "error": null,
+      "error": "処理失敗: cannot identify image file <_io.BytesIO object at 0x7f655ba8c090>",
       "closed_days": [
         "土"
       ],
@@ -516,6 +516,7 @@
         }
       ],
       "next_week": {
+        "week_start": "2026-12-21",
         "image_hash": "a43f68da3a28e6960c18fd39a1ee2b2eb496f90d706667ed06ebada44a02cd54",
         "method": "gemini",
         "model": "gemini-3.5-flash-lite",
@@ -736,8 +737,7 @@
             "kcal": null,
             "allergens": []
           }
-        ],
-        "week_start": "2026-12-21"
+        ]
       }
     }
   ],
