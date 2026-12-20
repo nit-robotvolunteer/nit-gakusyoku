@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "updated_at": "2026-12-19 11:44",
+  "updated_at": "2026-12-21 08:31",
   "source_url": "https://nitsc.co.jp/cafeteria/",
   "cafeterias": [
     {
@@ -9,20 +9,63 @@
       "short": "ダイニング",
       "source_url": "https://nitsc.co.jp/cafeteria/#cafeteria1",
       "image_url": "https://nitsc.co.jp/userdata/1menu.png",
-      "error": "処理失敗: cannot identify image file <_io.BytesIO object at 0x7f6568d35170>",
+      "error": null,
       "closed_days": [],
       "week_status": "ok",
       "stale": false,
-      "week_start": "2026-12-14",
-      "image_hash": "53c555cd1312b465d7bf6e706af1f467447a0b9439ba21fea0a039b8a422ffa5",
+      "image_hash": "03d192b5cfd51d368013fcf00778971d85bf207b80c4ea804fb99d3924078fa4",
       "method": "gemini",
       "model": "gemini-3.5-flash-lite",
       "parser_version": 7,
-      "parsed_at": "2026-12-12 21:31",
+      "parsed_at": "2026-12-21 08:31",
       "days": [
         {
           "key": "月",
-          "date": "12/14",
+          "date": "12/21",
+          "sections": [
+            {
+              "category": "スペシャルランチ",
+              "items": [
+                "学生限定イベント",
+                "特盛りソースヤキソバ"
+              ],
+              "status": null,
+              "notes": [],
+              "kcal": 935,
+              "allergens": [
+                "卵",
+                "小麦"
+              ]
+            },
+            {
+              "category": "日替わりランチ",
+              "items": [
+                "あまに鶏チキンステーキ",
+                "和風オニオンソース",
+                "ミニオムレツ"
+              ],
+              "status": null,
+              "notes": [],
+              "kcal": 854,
+              "allergens": [
+                "卵",
+                "乳",
+                "小麦"
+              ]
+            },
+            {
+              "category": "日工大ランチ",
+              "items": [],
+              "status": "休売",
+              "notes": [],
+              "kcal": null,
+              "allergens": []
+            }
+          ]
+        },
+        {
+          "key": "火",
+          "date": "12/22",
           "sections": [
             {
               "category": "スペシャルランチ",
@@ -35,12 +78,12 @@
             {
               "category": "日替わりランチ",
               "items": [
-                "チキンカツ",
-                "たっぷり油淋鶏ソース"
+                "本ロースとんかつ",
+                "トマトスパ"
               ],
               "status": null,
               "notes": [],
-              "kcal": 1197,
+              "kcal": 1156,
               "allergens": [
                 "卵",
                 "乳",
@@ -50,12 +93,13 @@
             {
               "category": "日工大ランチ",
               "items": [
-                "三色丼（そぼろ・タマゴ・ホウレンソウ）",
-                "野菜コロッケ"
+                "トマト煮込ハンバーグ",
+                "青のりフレンチフライ",
+                "サラダ"
               ],
               "status": null,
               "notes": [],
-              "kcal": 645,
+              "kcal": 737,
               "allergens": [
                 "卵",
                 "乳",
@@ -65,8 +109,53 @@
           ]
         },
         {
-          "key": "火",
-          "date": "12/15",
+          "key": "水",
+          "date": "12/23",
+          "sections": [
+            {
+              "category": "スペシャルランチ",
+              "items": [],
+              "status": "休売",
+              "notes": [],
+              "kcal": null,
+              "allergens": []
+            },
+            {
+              "category": "日替わりランチ",
+              "items": [
+                "黒胡椒からあげ",
+                "温玉"
+              ],
+              "status": null,
+              "notes": [],
+              "kcal": 1147,
+              "allergens": [
+                "卵",
+                "乳",
+                "小麦"
+              ]
+            },
+            {
+              "category": "日工大ランチ",
+              "items": [
+                "もつ煮込定食",
+                "野菜コロッケ",
+                "おしんこ"
+              ],
+              "status": null,
+              "notes": [],
+              "kcal": 629,
+              "allergens": [
+                "卵",
+                "乳",
+                "小麦"
+              ]
+            }
+          ]
+        },
+        {
+          "key": "木",
+          "date": "12/24",
           "sections": [
             {
               "category": "スペシャルランチ",
@@ -94,113 +183,17 @@
             },
             {
               "category": "日工大ランチ",
-              "items": [
-                "中華丼",
-                "焼売"
-              ],
-              "status": null,
-              "notes": [],
-              "kcal": 615,
-              "allergens": [
-                "卵",
-                "乳",
-                "小麦",
-                "えび",
-                "かに"
-              ]
-            }
-          ]
-        },
-        {
-          "key": "水",
-          "date": "12/16",
-          "sections": [
-            {
-              "category": "スペシャルランチ",
               "items": [],
               "status": "休売",
               "notes": [],
               "kcal": null,
               "allergens": []
-            },
-            {
-              "category": "日替わりランチ",
-              "items": [
-                "鶏からあげ",
-                "辛マヨにんにくマカロニ"
-              ],
-              "status": null,
-              "notes": [],
-              "kcal": 1169,
-              "allergens": [
-                "卵",
-                "乳",
-                "小麦"
-              ]
-            },
-            {
-              "category": "日工大ランチ",
-              "items": [
-                "鮭南蛮漬け",
-                "ワカメコーンサラダ"
-              ],
-              "status": null,
-              "notes": [],
-              "kcal": 509,
-              "allergens": [
-                "小麦"
-              ]
-            }
-          ]
-        },
-        {
-          "key": "木",
-          "date": "12/17",
-          "sections": [
-            {
-              "category": "スペシャルランチ",
-              "items": [],
-              "status": "休売",
-              "notes": [],
-              "kcal": null,
-              "allergens": []
-            },
-            {
-              "category": "日替わりランチ",
-              "items": [
-                "わらじメンチカツ",
-                "トマトスパ"
-              ],
-              "status": null,
-              "notes": [],
-              "kcal": 1234,
-              "allergens": [
-                "卵",
-                "乳",
-                "小麦"
-              ]
-            },
-            {
-              "category": "日工大ランチ",
-              "items": [
-                "ボルシチ",
-                "カニクリームコロッケ"
-              ],
-              "status": null,
-              "notes": [],
-              "kcal": 766,
-              "allergens": [
-                "卵",
-                "乳",
-                "小麦",
-                "かに"
-              ]
             }
           ]
         },
         {
           "key": "金",
-          "date": "12/18",
+          "date": "12/25",
           "sections": [
             {
               "category": "スペシャルランチ",
@@ -213,13 +206,13 @@
             {
               "category": "日替わりランチ",
               "items": [
-                "あまに鶏チキンステーキ",
-                "和風オニオンソース",
-                "ミニハムカツ"
+                "チキン竜田揚げ（むね肉）",
+                "油淋鶏ソース",
+                "ポテトサラダ"
               ],
               "status": null,
               "notes": [],
-              "kcal": 933,
+              "kcal": 1004,
               "allergens": [
                 "卵",
                 "乳",
@@ -228,30 +221,23 @@
             },
             {
               "category": "日工大ランチ",
-              "items": [
-                "エビフライイカフライ",
-                "トマトスパ",
-                "サラダ"
-              ],
-              "status": null,
+              "items": [],
+              "status": "休売",
               "notes": [],
-              "kcal": 684,
-              "allergens": [
-                "卵",
-                "乳",
-                "小麦",
-                "えび"
-              ]
+              "kcal": null,
+              "allergens": []
             }
           ]
         },
         {
           "key": "土",
-          "date": "12/19",
+          "date": "12/26",
           "sections": [
             {
               "category": "スペシャルランチ",
-              "items": [],
+              "items": [
+                "休業日"
+              ],
               "status": null,
               "notes": [],
               "kcal": null,
@@ -259,18 +245,11 @@
             },
             {
               "category": "日替わりランチ",
-              "items": [
-                "豚バラのガーリックポーク炒め",
-                "春巻"
-              ],
+              "items": [],
               "status": null,
               "notes": [],
-              "kcal": 1036,
-              "allergens": [
-                "卵",
-                "乳",
-                "小麦"
-              ]
+              "kcal": null,
+              "allergens": []
             },
             {
               "category": "日工大ランチ",
@@ -284,6 +263,7 @@
         }
       ],
       "weekly": [],
+      "week_start": "2026-12-21",
       "next_week": null
     },
     {
@@ -292,33 +272,32 @@
       "short": "トレビ",
       "source_url": "https://nitsc.co.jp/cafeteria/#cafeteria2",
       "image_url": "https://nitsc.co.jp/userdata/2menu.png",
-      "error": "処理失敗: cannot identify image file <_io.BytesIO object at 0x7f655ba8c090>",
+      "error": null,
       "closed_days": [
         "土"
       ],
       "week_status": "ok",
       "stale": false,
-      "week_start": "2026-12-14",
-      "image_hash": "d177c7580d04962b1dba783fb3addf6ee8619b69d69e6c8fdbe76cad2719d329",
+      "week_start": "2026-12-21",
+      "image_hash": "a43f68da3a28e6960c18fd39a1ee2b2eb496f90d706667ed06ebada44a02cd54",
       "method": "gemini",
       "model": "gemini-3.5-flash-lite",
       "parser_version": 7,
-      "parsed_at": "2026-12-12 08:31",
+      "parsed_at": "2026-12-19 08:31",
       "days": [
         {
           "key": "月",
-          "date": "12/14",
+          "date": "12/21",
           "sections": [
             {
               "category": "日替わりランチ（並）",
               "items": [
-                "チキンステーキ",
-                "玉ねぎたっぷり和風ガーリックオニオンソース",
+                "バジルチキン",
                 "ハーフメンチカツ＆パスタ"
               ],
               "status": null,
               "notes": [],
-              "kcal": 973,
+              "kcal": 1144,
               "allergens": [
                 "卵",
                 "乳",
@@ -337,18 +316,17 @@
         },
         {
           "key": "火",
-          "date": "12/15",
+          "date": "12/22",
           "sections": [
             {
               "category": "日替わりランチ（並）",
               "items": [
-                "鶏の竜田揚げ",
-                "和風ネギ塩ソース",
-                "ロールキャベツ（デミグラス）"
+                "豚焼肉＆鶏肉のアボカドディップソース",
+                "ポテトサラダ"
               ],
               "status": null,
               "notes": [],
-              "kcal": 923,
+              "kcal": 1166,
               "allergens": [
                 "卵",
                 "乳",
@@ -357,56 +335,37 @@
             },
             {
               "category": "鉄板ランチ",
-              "items": [],
-              "status": "休止",
+              "items": [
+                "日工大学生限定メニュー",
+                "学生スパゲティ（トマト＆チーズ）",
+                "イベントスパゲティ",
+                "メニューは休止致し",
+                "ます"
+              ],
+              "status": null,
               "notes": [],
-              "kcal": null,
-              "allergens": []
+              "kcal": 606,
+              "allergens": [
+                "乳",
+                "小麦"
+              ]
             }
           ]
         },
         {
           "key": "水",
-          "date": "12/16",
+          "date": "12/23",
           "sections": [
             {
               "category": "日替わりランチ（並）",
               "items": [
-                "温玉のせピリ辛焼肉丼",
-                "コロッケ"
+                "チキンカツレツ",
+                "ドライカレーソース",
+                "ハーフコロッケ＆パスタ"
               ],
               "status": null,
               "notes": [],
-              "kcal": 1288,
-              "allergens": [
-                "卵",
-                "乳",
-                "小麦"
-              ]
-            },
-            {
-              "category": "鉄板ランチ",
-              "items": [],
-              "status": "休止",
-              "notes": [],
-              "kcal": null,
-              "allergens": []
-            }
-          ]
-        },
-        {
-          "key": "木",
-          "date": "12/17",
-          "sections": [
-            {
-              "category": "日替わりランチ（並）",
-              "items": [
-                "デミチーズハンバーグ",
-                "ハムカツ＆パスタ"
-              ],
-              "status": null,
-              "notes": [],
-              "kcal": 1055,
+              "kcal": 1122,
               "allergens": [
                 "卵",
                 "乳",
@@ -416,35 +375,59 @@
             {
               "category": "鉄板ランチ",
               "items": [
-                "手ごねハンバーグ＆チキンステーキ"
+                "鉄鍋ビビンバ丼"
               ],
               "status": null,
               "notes": [
                 "11時半より販売致します",
                 "オムライスの販売は休止致します"
               ],
-              "kcal": 1239,
+              "kcal": 1032,
               "allergens": [
                 "卵",
                 "乳",
-                "小麦"
+                "小麦",
+                "えび"
               ]
             }
           ]
         },
         {
+          "key": "木",
+          "date": "12/24",
+          "sections": [
+            {
+              "category": "日替わりランチ（並）",
+              "items": [],
+              "status": "休み",
+              "notes": [],
+              "kcal": null,
+              "allergens": []
+            },
+            {
+              "category": "鉄板ランチ",
+              "items": [],
+              "status": null,
+              "notes": [],
+              "kcal": null,
+              "allergens": []
+            }
+          ]
+        },
+        {
           "key": "金",
-          "date": "12/18",
+          "date": "12/25",
           "sections": [
             {
               "category": "日替わりランチ（並）",
               "items": [
-                "とろたまチキングリル",
-                "カリーヴルスト（ウィンナー＆ポテト）"
+                "鶏の竜田揚げ",
+                "ヤンニョムソース",
+                "スパサラ"
               ],
               "status": null,
               "notes": [],
-              "kcal": 1161,
+              "kcal": 1098,
               "allergens": [
                 "卵",
                 "乳",
@@ -463,12 +446,14 @@
         },
         {
           "key": "土",
-          "date": "12/19",
+          "date": "12/26",
           "sections": [
             {
               "category": "日替わりランチ（並）",
-              "items": [],
-              "status": "休み",
+              "items": [
+                "休業日"
+              ],
+              "status": null,
               "notes": [],
               "kcal": null,
               "allergens": []
@@ -496,11 +481,11 @@
         {
           "category": "週替わりパスタB",
           "items": [
-            "ベーコンとキノコのクリーム"
+            "ポルチーニ茸のクリームソース"
           ],
           "status": null,
           "notes": [],
-          "kcal": 672,
+          "kcal": 806,
           "allergens": [
             "乳",
             "小麦"
@@ -515,232 +500,9 @@
           "allergens": []
         }
       ],
-      "next_week": {
-        "week_start": "2026-12-21",
-        "image_hash": "a43f68da3a28e6960c18fd39a1ee2b2eb496f90d706667ed06ebada44a02cd54",
-        "method": "gemini",
-        "model": "gemini-3.5-flash-lite",
-        "parser_version": 7,
-        "parsed_at": "2026-12-19 08:31",
-        "days": [
-          {
-            "key": "月",
-            "date": "12/21",
-            "sections": [
-              {
-                "category": "日替わりランチ（並）",
-                "items": [
-                  "バジルチキン",
-                  "ハーフメンチカツ＆パスタ"
-                ],
-                "status": null,
-                "notes": [],
-                "kcal": 1144,
-                "allergens": [
-                  "卵",
-                  "乳",
-                  "小麦"
-                ]
-              },
-              {
-                "category": "鉄板ランチ",
-                "items": [],
-                "status": "休止",
-                "notes": [],
-                "kcal": null,
-                "allergens": []
-              }
-            ]
-          },
-          {
-            "key": "火",
-            "date": "12/22",
-            "sections": [
-              {
-                "category": "日替わりランチ（並）",
-                "items": [
-                  "豚焼肉＆鶏肉のアボカドディップソース",
-                  "ポテトサラダ"
-                ],
-                "status": null,
-                "notes": [],
-                "kcal": 1166,
-                "allergens": [
-                  "卵",
-                  "乳",
-                  "小麦"
-                ]
-              },
-              {
-                "category": "鉄板ランチ",
-                "items": [
-                  "日工大学生限定メニュー",
-                  "学生スパゲティ（トマト＆チーズ）",
-                  "イベントスパゲティ",
-                  "メニューは休止致し",
-                  "ます"
-                ],
-                "status": null,
-                "notes": [],
-                "kcal": 606,
-                "allergens": [
-                  "乳",
-                  "小麦"
-                ]
-              }
-            ]
-          },
-          {
-            "key": "水",
-            "date": "12/23",
-            "sections": [
-              {
-                "category": "日替わりランチ（並）",
-                "items": [
-                  "チキンカツレツ",
-                  "ドライカレーソース",
-                  "ハーフコロッケ＆パスタ"
-                ],
-                "status": null,
-                "notes": [],
-                "kcal": 1122,
-                "allergens": [
-                  "卵",
-                  "乳",
-                  "小麦"
-                ]
-              },
-              {
-                "category": "鉄板ランチ",
-                "items": [
-                  "鉄鍋ビビンバ丼"
-                ],
-                "status": null,
-                "notes": [
-                  "11時半より販売致します",
-                  "オムライスの販売は休止致します"
-                ],
-                "kcal": 1032,
-                "allergens": [
-                  "卵",
-                  "乳",
-                  "小麦",
-                  "えび"
-                ]
-              }
-            ]
-          },
-          {
-            "key": "木",
-            "date": "12/24",
-            "sections": [
-              {
-                "category": "日替わりランチ（並）",
-                "items": [],
-                "status": "休み",
-                "notes": [],
-                "kcal": null,
-                "allergens": []
-              },
-              {
-                "category": "鉄板ランチ",
-                "items": [],
-                "status": null,
-                "notes": [],
-                "kcal": null,
-                "allergens": []
-              }
-            ]
-          },
-          {
-            "key": "金",
-            "date": "12/25",
-            "sections": [
-              {
-                "category": "日替わりランチ（並）",
-                "items": [
-                  "鶏の竜田揚げ",
-                  "ヤンニョムソース",
-                  "スパサラ"
-                ],
-                "status": null,
-                "notes": [],
-                "kcal": 1098,
-                "allergens": [
-                  "卵",
-                  "乳",
-                  "小麦"
-                ]
-              },
-              {
-                "category": "鉄板ランチ",
-                "items": [],
-                "status": "休止",
-                "notes": [],
-                "kcal": null,
-                "allergens": []
-              }
-            ]
-          },
-          {
-            "key": "土",
-            "date": "12/26",
-            "sections": [
-              {
-                "category": "日替わりランチ（並）",
-                "items": [
-                  "休業日"
-                ],
-                "status": null,
-                "notes": [],
-                "kcal": null,
-                "allergens": []
-              },
-              {
-                "category": "鉄板ランチ",
-                "items": [],
-                "status": null,
-                "notes": [],
-                "kcal": null,
-                "allergens": []
-              }
-            ]
-          }
-        ],
-        "weekly": [
-          {
-            "category": "週替わりパスタA",
-            "items": [],
-            "status": null,
-            "notes": [],
-            "kcal": null,
-            "allergens": []
-          },
-          {
-            "category": "週替わりパスタB",
-            "items": [
-              "ポルチーニ茸のクリームソース"
-            ],
-            "status": null,
-            "notes": [],
-            "kcal": 806,
-            "allergens": [
-              "乳",
-              "小麦"
-            ]
-          },
-          {
-            "category": "週替わりパスタ夏季",
-            "items": [],
-            "status": null,
-            "notes": [],
-            "kcal": null,
-            "allergens": []
-          }
-        ]
-      }
+      "next_week": null
     }
   ],
-  "last_notified": "2026-12-19",
+  "last_notified": "2026-12-21",
   "notified_changes": []
 }
