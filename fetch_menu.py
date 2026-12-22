@@ -28,7 +28,7 @@ from PIL import Image
 from menu_grid import DAY_KEYS, Cell, MenuGrid, cell_image_for_ocr, detect_grid, stitch_cells, width_error
 
 AUTO_NOTIFY_HOURS = (7, 12)  # 自動実行（Worker・予備の定期実行）が通知してよい時間帯（JST、7時以上12時未満）
-PARSER_VERSION = 7  # 読み取り方法・週データの形式を変えたら上げる（キャッシュ無効化して読み直す）
+PARSER_VERSION = 8  # 読み取り方法・週データの形式を変えたら上げる（キャッシュ無効化して読み直す）
 PAGE_URL = "https://nitsc.co.jp/cafeteria/"
 CAFETERIAS = [
     {
@@ -90,7 +90,7 @@ OVERRIDES_PATH = "overrides.json"  # 当日変更（食堂の掲示の手書き�
 CHANGE_COLOR = 0xEA580C  # Discord の「変更のお知らせ」の色
 
 STATUS_RE = re.compile(r"^(休売|休止|休み|休業|定休日?|販売なし)$")
-NOTE_RE = re.compile(r"(致します|いたします|より販売|出来ません|できません|ございます|ください|下さい|予定)")
+NOTE_RE = re.compile(r"(致し|いたします|より販売|出来ません|できません|ございます|ください|下さい|予定|は休止|は中止|は休業|は販売)")
 
 
 # ---------------------------------------------------------------------------
@@ -577,6 +577,10 @@ class LocalOCR:
 FULLWIDTH_PUNCT = str.maketrans({"(": "（", ")": "）", "&": "＆"})
 LABEL_LINE_RE = re.compile(r"^.{0,5}ランチ$")  # 「メガランチ」など、次の料理名にかかる企画名
 NOTE_END_RE = re.compile(r"(す|ん|。|！|!|）|\))$")  # 注意書きの文の終わり
+# 欄の幅で折り返された文の残り（「休止致し／ます」の「ます」）。直前の行につなげる
+SENTENCE_TAIL_RE = re.compile(r"^(ます|ません|です|でした|ました|す|します|致します|いたします)[。！!]?$")
+# 注意書きが「メニューは〜」のように始まるときは、直前の行がその主語（「イベントスパゲティ／メニューは休止致します」）
+NOTE_HEAD_RE = re.compile(r"^(メニュー|販売|提供|ご提供|営業)(は|の|を)")
 
 
 def lines_to_section(lines: list[dict]) -> dict:
@@ -588,8 +592,11 @@ def lines_to_section(lines: list[dict]) -> dict:
       3. 「メガランチ」のような企画名だけの行は、次の料理名の前にかかる（半角スペースでつなげる）
       4. 注意書き（「〜致します」「〜出来ません」など）が出てきたら、以降の行は注意書き。
          文が終わるまでの行は1文につなげる（「11時半より販売／致します」→ 1文）
+         「ます」だけの行のような、折り返された文の残りも直前の行につなげる。
+         注意書きが「メニューは〜」で始まるときは、直前の1行がその主語なので注意書きに含める
     """
     items: list[str] = []
+    item_lines: list[int] = []  # 各品が何行からできているか
     notes: list[str] = []
     in_notes = False
     for ln in lines:
@@ -599,19 +606,28 @@ def lines_to_section(lines: list[dict]) -> dict:
             continue
         indent = bool(ln.get("indent"))
         if in_notes:
-            if notes and not NOTE_END_RE.search(notes[-1]):
+            if notes and (not NOTE_END_RE.search(notes[-1]) or SENTENCE_TAIL_RE.match(text)):
                 notes[-1] += text
             else:
                 notes.append(text)
             continue
-        if items and (indent or text[0] in "（(＆&"):
+        if items and (indent or text[0] in "（(＆&" or SENTENCE_TAIL_RE.match(text)):
             items[-1] += text
+            item_lines[-1] += 1
         elif items and LABEL_LINE_RE.match(items[-1]):
             items[-1] += " " + text
+            item_lines[-1] += 1
         else:
             items.append(text)
+            item_lines.append(1)
         if NOTE_RE.search(items[-1]):
-            notes.append(items.pop())
+            note = items.pop()
+            item_lines.pop()
+            # 「イベントスパゲティ／メニューは休止致し／ます」→ 1行前も注意書きの一部
+            if NOTE_HEAD_RE.match(note) and len(items) >= 2 and item_lines[-1] == 1:
+                note = items.pop() + note
+                item_lines.pop()
+            notes.append(note)
             in_notes = True
     return {"items": items, "notes": notes}
 
