@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "updated_at": "2026-12-22 21:05",
+  "updated_at": "2026-12-23 08:31",
   "source_url": "https://nitsc.co.jp/cafeteria/",
   "cafeterias": [
     {
@@ -13,6 +13,7 @@
       "closed_days": [],
       "week_status": "ok",
       "stale": false,
+      "week_start": "2026-12-21",
       "image_hash": "03d192b5cfd51d368013fcf00778971d85bf207b80c4ea804fb99d3924078fa4",
       "method": "gemini",
       "model": "gemini-3.5-flash-lite",
@@ -263,7 +264,6 @@
         }
       ],
       "weekly": [],
-      "week_start": "2026-12-21",
       "next_week": null
     },
     {
@@ -278,6 +278,7 @@
       ],
       "week_status": "ok",
       "stale": false,
+      "week_start": "2026-12-21",
       "image_hash": "a43f68da3a28e6960c18fd39a1ee2b2eb496f90d706667ed06ebada44a02cd54",
       "method": "gemini",
       "model": "gemini-3.5-flash-lite",
@@ -497,10 +498,9 @@
           "allergens": []
         }
       ],
-      "week_start": "2026-12-21",
       "next_week": null
     }
   ],
-  "last_notified": "2026-12-22",
+  "last_notified": "2026-12-23",
   "notified_changes": []
 }
