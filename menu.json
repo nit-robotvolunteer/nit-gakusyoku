@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "updated_at": "2026-12-22 13:25",
+  "updated_at": "2026-12-22 21:05",
   "source_url": "https://nitsc.co.jp/cafeteria/",
   "cafeterias": [
     {
@@ -13,12 +13,11 @@
       "closed_days": [],
       "week_status": "ok",
       "stale": false,
-      "week_start": "2026-12-21",
       "image_hash": "03d192b5cfd51d368013fcf00778971d85bf207b80c4ea804fb99d3924078fa4",
       "method": "gemini",
       "model": "gemini-3.5-flash-lite",
-      "parser_version": 7,
-      "parsed_at": "2026-12-21 08:31",
+      "parser_version": 8,
+      "parsed_at": "2026-12-22 21:05",
       "days": [
         {
           "key": "月",
@@ -264,6 +263,7 @@
         }
       ],
       "weekly": [],
+      "week_start": "2026-12-21",
       "next_week": null
     },
     {
@@ -278,12 +278,11 @@
       ],
       "week_status": "ok",
       "stale": false,
-      "week_start": "2026-12-21",
       "image_hash": "a43f68da3a28e6960c18fd39a1ee2b2eb496f90d706667ed06ebada44a02cd54",
       "method": "gemini",
       "model": "gemini-3.5-flash-lite",
-      "parser_version": 7,
-      "parsed_at": "2026-12-19 08:31",
+      "parser_version": 8,
+      "parsed_at": "2026-12-22 21:06",
       "days": [
         {
           "key": "月",
@@ -337,13 +336,12 @@
               "category": "鉄板ランチ",
               "items": [
                 "日工大学生限定メニュー",
-                "学生スパゲティ（トマト＆チーズ）",
-                "イベントスパゲティ",
-                "メニューは休止致し",
-                "ます"
+                "学生スパゲティ（トマト＆チーズ）"
               ],
               "status": null,
-              "notes": [],
+              "notes": [
+                "イベントスパゲティメニューは休止致します"
+              ],
               "kcal": 606,
               "allergens": [
                 "乳",
@@ -386,7 +384,6 @@
               "allergens": [
                 "卵",
                 "乳",
-                "小麦",
                 "えび"
               ]
             }
@@ -500,6 +497,7 @@
           "allergens": []
         }
       ],
+      "week_start": "2026-12-21",
       "next_week": null
     }
   ],
