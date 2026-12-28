@@ -87,9 +87,11 @@ HEADERS = {
 DISHES_PATH = "dishes.json"
 MENU_PATH = "menu.json"
 OVERRIDES_PATH = "overrides.json"  # 当日変更（食堂の掲示の手書き修正など）を手で登録するファイル
+CLOSURES_PATH = "closures.json"  # 年末年始などの休業期間。期間中は本番へ通知しない
 CHANGE_COLOR = 0xEA580C  # Discord の「変更のお知らせ」の色
 
-STATUS_RE = re.compile(r"^(休売|休止|休み|休業|定休日?|販売なし)$")
+STATUS_RE = re.compile(r"^(休売|休止|休み|休業日?|定休日?|販売なし)$")
+DAY_CLOSED_STATUSES = {"休業", "休業日"}  # この表示の欄がある日は、その食堂ごと休み
 NOTE_RE = re.compile(r"(致し|いたします|より販売|出来ません|できません|ございます|ください|下さい|予定|は休止|は中止|は休業|は販売)")
 
 
@@ -885,9 +887,11 @@ def place_weeks(caf: dict, sheet: dict | None, crop: bytes, prev_caf: dict, toda
     status = "ok"
     if current is None:
         older = [c for c in (sheet, prev_cur) if c and c["week_start"] and c["week_start"] < this_mon]
-        if older and not nxt:
+        if older and not nxt and older[0]["week_start"] == this_mon - timedelta(days=7):
             current, current_is_fresh = older[0], older[0] is sheet
-            status = "stale"  # 献立表が今週分に更新されていない
+            status = "stale"  # 献立表が今週分に更新されていない（先週分のまま）
+        elif older and not nxt:
+            status = "outdated"  # 2週間以上前の表のまま。古すぎるので今日のメニューとしては使わない
         else:
             status = "missing"  # 来週分に差し替わっていて今週分が無い
     if status == "ok" and current and sheet and current is not sheet and nxt is sheet:
@@ -916,6 +920,45 @@ def place_weeks(caf: dict, sheet: dict | None, crop: bytes, prev_caf: dict, toda
     result["days"] = result.get("days") or []
     result["weekly"] = result.get("weekly") or []
     return result, (crop if current_is_fresh else b"")
+
+
+# ---------------------------------------------------------------------------
+# 休業期間（closures.json）
+# ---------------------------------------------------------------------------
+def load_closures() -> list[dict]:
+    """closures.json の休業期間。書き方が間違っている期間は無視する
+
+    {"closures": [{"from": "2026-12-27", "to": "2027-01-03", "name": "年末年始休業"}]}
+    "cafeterias": ["cafeteria2"] を付けると、その食堂だけの休業になる（省略すると両方）
+    """
+    try:
+        with open(CLOSURES_PATH, encoding="utf-8") as f:
+            raw = json.load(f)
+    except FileNotFoundError:
+        return []
+    except Exception as exc:
+        print(f"[WARN] {CLOSURES_PATH} を読めません（JSONの書き方を確認してください）: {exc}")
+        return []
+    out = []
+    for c in (raw.get("closures") if isinstance(raw, dict) else raw) or []:
+        try:
+            start, end = date.fromisoformat(str(c["from"])), date.fromisoformat(str(c["to"]))
+        except Exception:
+            print(f"[WARN] 休業期間の日付を読めません: {c}")
+            continue
+        cafs = c.get("cafeterias") or []
+        ids = [x["id"] for x in CAFETERIAS if not cafs or x["id"] in cafs or x["name"] in cafs or x["short"] in cafs]
+        out.append({"from": start, "to": end, "name": str(c.get("name") or "休業"), "cafeterias": ids})
+    return out
+
+
+def closure_for(closures: list[dict], day: date, caf_id: str) -> dict | None:
+    return next((c for c in closures if c["from"] <= day <= c["to"] and caf_id in c["cafeterias"]), None)
+
+
+def day_is_closed(secs: list[dict]) -> bool:
+    """献立表の欄に「休業日」と書かれた日（年始の休業など）"""
+    return any(s.get("status") in DAY_CLOSED_STATUSES for s in secs)
 
 
 # ---------------------------------------------------------------------------
@@ -1122,6 +1165,10 @@ def section_field(sec: dict) -> dict:
     return {"name": name[:256], "value": format_section_value(sec), "inline": False}
 
 
+def md(d: date) -> str:
+    return f"{d.month}/{d.day}"
+
+
 def today_sections(caf: dict, today_key: str) -> list[dict]:
     day = next((d for d in caf.get("days") or [] if d["key"] == today_key), None)
     secs = list(day["sections"]) if day else []
@@ -1129,7 +1176,7 @@ def today_sections(caf: dict, today_key: str) -> list[dict]:
     return [s for s in secs if s["items"] or s["status"] or s.get("changed")]
 
 
-def build_discord_payload(data: dict, today: date, crops: dict[str, bytes]) -> tuple[dict, list[tuple[str, bytes]]]:
+def build_discord_payload(data: dict, today: date, crops: dict[str, bytes], closures: list[dict] | None = None) -> tuple[dict, list[tuple[str, bytes]]]:
     today_key = WEEKDAY_MAP[today.weekday()]
     date_label = f"{today.month}/{today.day}（{today_key}）"
     embeds, files = [], []
@@ -1142,7 +1189,13 @@ def build_discord_payload(data: dict, today: date, crops: dict[str, bytes]) -> t
             "color": next((c["color"] for c in CAFETERIAS if c["id"] == caf["id"]), 0x64748B),
             "fields": [],
         }
-        if today_key in caf.get("closed_days", []):
+        closure = closure_for(closures or [], today, caf["id"])
+        if closure:
+            embed["description"] = f"**{date_label}** は{closure['name']}です（{md(closure['from'])}〜{md(closure['to'])}）。"
+            embed["footer"] = {"text": "タイトルから献立表を確認できます。"}
+            embeds.append(embed)
+            continue
+        if today_key in caf.get("closed_days", []) or (caf.get("week_status") in ("ok", None) and day_is_closed(secs)):
             embed["description"] = f"**{date_label}** は休業日です。"
             embed["footer"] = {"text": "タイトルから献立表を確認できます。"}
             embeds.append(embed)
@@ -1153,10 +1206,13 @@ def build_discord_payload(data: dict, today: date, crops: dict[str, bytes]) -> t
         if caf.get("week_status") == "missing":
             desc.append("献立表がすでに来週分に差し替わっていたため、今日のメニューを取得できませんでした。")
             secs = []
+        if caf.get("week_status") == "outdated":
+            desc.append("献立表がまだ今週分に更新されていないため、今日のメニューを取得できませんでした。")
+            secs = []
         embed["description"] = "\n".join(desc)
 
         serving = [s for s in secs if s["items"] or s.get("changed")]
-        if not secs and caf.get("week_status") == "missing":
+        if not secs and caf.get("week_status") in ("missing", "outdated"):
             pass
         elif not secs:
             if caf.get("method") == "gemini":
@@ -1180,6 +1236,8 @@ def build_discord_payload(data: dict, today: date, crops: dict[str, bytes]) -> t
         if caf.get("week_status") == "missing":
             # 公開中の献立表はすでに来週分（今週分の読み取り結果が無い）
             footer = "タイトルから来週の献立表を確認できます。献立表を自動で読み取っています。"
+        elif caf.get("week_status") == "outdated":
+            footer = "タイトルから献立表を確認できます。"
         elif method == "gemini":
             footer = "タイトルから献立表を確認できます。献立表を自動で読み取っています。"
         else:
@@ -1348,6 +1406,14 @@ def main() -> None:
         print("[INFO] 日曜日のため通知しません")
         return
 
+    # 年末年始などの休業期間（closures.json）は、本番チャンネルへ何も送らない（テスト用チャンネルには送る）
+    closures = load_closures()
+    closed_now = [closure_for(closures, today, c["id"]) for c in cafeterias]
+    if to_prod and all(closed_now):
+        c = closed_now[0]
+        print(f"[INFO] {c['name']}（{md(c['from'])}〜{md(c['to'])}）のため、本番へは通知しません")
+        return
+
     if change_only and request_action == "remove":
         # 取り消し: 今日の変更をすでに知らせていたら、取り消しも知らせる
         announced = [
@@ -1382,7 +1448,7 @@ def main() -> None:
             write_menu()
         return
 
-    discord_payload, files = build_discord_payload(payload, today, crops)
+    discord_payload, files = build_discord_payload(payload, today, crops, closures)
     if args.discord_preview:
         with open(args.discord_preview, "w", encoding="utf-8") as f:
             json.dump({"payload": discord_payload, "files": [n for n, _ in files]}, f, ensure_ascii=False, indent=2)
