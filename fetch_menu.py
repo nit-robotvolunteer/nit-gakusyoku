@@ -957,8 +957,11 @@ def closure_for(closures: list[dict], day: date, caf_id: str) -> dict | None:
 
 
 def day_is_closed(secs: list[dict]) -> bool:
-    """献立表の欄に「休業日」と書かれた日（年始の休業など）"""
-    return any(s.get("status") in DAY_CLOSED_STATUSES for s in secs)
+    """献立表の欄に「休業日」と書かれた日（年始の休業など）。
+
+    以前の読み取りで「休業日」が料理名として保存されている場合も休業日とみなす（画像が同じ間は読み直さないため）
+    """
+    return any(s.get("status") in DAY_CLOSED_STATUSES or (s.get("items") or []) in (["休業日"], ["休業"]) for s in secs)
 
 
 # ---------------------------------------------------------------------------
