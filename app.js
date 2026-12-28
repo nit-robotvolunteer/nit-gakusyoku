@@ -359,7 +359,9 @@ function cafeteriaBlock(caf) {
     return block;
   }
   // 献立表の欄に「休業日」と書かれた日は、週替わりパスタなども出さずに休業日とだけ表示する
-  if (day && caf.week_status !== "stale" && day.sections.some((s) => s.status === "休業日" || s.status === "休業")) {
+  // （以前の読み取りで「休業日」が料理名として保存されている場合も同じ扱い）
+  const closedMark = (s) => ["休業日", "休業"].includes(s.status) || (s.items.length === 1 && ["休業日", "休業"].includes(s.items[0]));
+  if (day && caf.week_status !== "stale" && day.sections.some(closedMark)) {
     block.append(el("p", { class: "caf-empty", text: "この日は休業日です。" }));
     return block;
   }
