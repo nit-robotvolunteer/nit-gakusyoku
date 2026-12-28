@@ -9,6 +9,7 @@ const STORE_KEY = "kondate.avoid";
 
 const state = {
   data: null,
+  closures: [], // closures.json（年末年始などの休業期間）
   day: null,
   week: "this", // "this"（今週）か "next"（来週）
   avoid: new Set(loadAvoid()),
@@ -59,15 +60,36 @@ function weekOf(caf) {
   return state.week === "next" ? caf.next_week : caf;
 }
 
+// 曜日タブの日付は献立表ではなく今日の日付から決める
+// （献立表が先週分のままでも、タブの日付と「今日」がずれないように）
+function dayDate(key, week = state.week) {
+  const now = new Date();
+  const mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
+  return new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + DAY_KEYS.indexOf(key) + (week === "next" ? 7 : 0));
+}
 function dateFor(key) {
-  // 表が古いままの食堂より、正しい週のデータを持つ食堂の日付を優先する
-  const cafs = [...state.data.cafeterias].sort((a, b) => (a.week_status === "stale") - (b.week_status === "stale"));
-  for (const caf of cafs) {
-    const w = weekOf(caf);
-    const d = ((w && w.days) || []).find((x) => x.key === key);
-    if (d && d.date) return d.date;
-  }
-  return "";
+  const d = dayDate(key);
+  return `${d.getMonth() + 1}/${d.getDate()}`;
+}
+function isoOf(d) {
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+function mdOf(iso) {
+  const [, m, d] = iso.split("-").map(Number);
+  return `${m}/${d}`;
+}
+
+/* ---------- 休業期間（closures.json） ---------- */
+function closureOn(iso, cafId) {
+  return state.closures.find((c) => c.from <= iso && iso <= c.to && (!c.cafeterias.length || c.cafeterias.includes(cafId))) || null;
+}
+function normClosures(raw) {
+  const list = Array.isArray(raw) ? raw : (raw && raw.closures) || [];
+  const iso = /^\d{4}-\d{2}-\d{2}$/;
+  return list
+    .filter((c) => c && iso.test(c.from) && iso.test(c.to))
+    .map((c) => ({ from: c.from, to: c.to, name: c.name || "休業", cafeterias: c.cafeterias || [] }));
 }
 
 /* ---------- 曜日タブ ---------- */
@@ -312,8 +334,33 @@ function cafeteriaBlock(caf) {
 
   const block = el("section", { class: "caf", "data-caf": caf.id, "aria-label": caf.name }, head);
 
+  const closure = closureOn(isoOf(dayDate(state.day)), caf.id);
+  if (closure) {
+    const box = el("div", { class: "caf-empty" }, el("p", { text: `${closure.name}です（${mdOf(closure.from)}〜${mdOf(closure.to)}）。` }));
+    if (state.week === "this" && caf.next_week && caf.next_week.days.length) {
+      box.append(
+        el("button", {
+          type: "button",
+          class: "caf-empty-action",
+          text: "来週の献立を見る",
+          onclick: () => {
+            changeWeek("next", "月");
+            window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
+          },
+        })
+      );
+    }
+    block.append(box);
+    return block;
+  }
+
   if ((caf.closed_days || []).includes(state.day)) {
     block.append(el("p", { class: "caf-empty", text: `${state.day}曜日は休業日です。` }));
+    return block;
+  }
+  // 献立表の欄に「休業日」と書かれた日は、週替わりパスタなども出さずに休業日とだけ表示する
+  if (day && caf.week_status !== "stale" && day.sections.some((s) => s.status === "休業日" || s.status === "休業")) {
+    block.append(el("p", { class: "caf-empty", text: "この日は休業日です。" }));
     return block;
   }
 
@@ -323,6 +370,8 @@ function cafeteriaBlock(caf) {
         ? "来週の献立表はまだ掲載されていません。"
         : caf.week_status === "missing"
           ? "公開中の献立表がすでに来週分のため、今週の献立は表示できません。"
+          : caf.week_status === "outdated"
+            ? "献立表がまだ今週分に更新されていません。"
           : caf.week_status === "pending"
             ? "今週の献立はまだ取得できていません。毎朝8時ごろに更新されます。"
             : "今週の献立を取得できませんでした。";
@@ -354,8 +403,9 @@ function cafeteriaBlock(caf) {
       )
     );
   }
-  if (state.week === "this" && caf.week_status === "stale" && state.day === todayKey()) {
-    block.append(el("p", { class: "caf-caution", text: "献立表が今週分に更新されていない可能性があります。" }));
+  if (state.week === "this" && caf.week_status === "stale") {
+    // タブの日付は今週なので、先週の献立であることをどの曜日でもはっきり書く
+    block.append(el("p", { class: "caf-caution", text: "献立表が先週分のままです。先週の献立を表示しています。" }));
   }
 
   if (!serving.length && !off.length) {
@@ -458,9 +508,16 @@ function assignWeeks(cur, next, thisMon, ranThisWeek) {
   if (thisWeek) return { ...meta, ...thisWeek, week_status: "ok", next_week: nextWeek };
   const older = slots.find((s) => s.week_start && s.week_start < thisMon);
   if (nextWeek) return { ...meta, ...empty, week_status: "missing", next_week: nextWeek };
-  if (older && ranThisWeek) return { ...meta, ...older, week_status: "stale", next_week: null };
+  // 先週分の表だけ「古いかもしれない」と断って見せる。2週間以上前の表は見せない
+  if (older && ranThisWeek && older.week_start === shiftISO(thisMon, -7)) return { ...meta, ...older, week_status: "stale", next_week: null };
+  if (older && ranThisWeek) return { ...meta, ...empty, week_status: "outdated", next_week: null };
   // 今週の自動更新がまだ（月曜の早朝など）
   return { ...meta, ...empty, week_status: "pending", next_week: null };
+}
+
+function shiftISO(iso, days) {
+  const [y, m, d] = iso.split("-").map(Number);
+  return isoOf(new Date(y, m - 1, d + days));
 }
 
 function mondayISO(d) {
@@ -484,9 +541,14 @@ function normSec(s) {
 async function init() {
   const updated = document.getElementById("updated-at");
   try {
+    // 休業期間は、ファイルを保存した直後からサイトに反映されるよう menu.json とは別に読む
+    const closuresReq = fetch(`./closures.json?t=${Date.now()}`)
+      .then((r) => (r.ok ? r.json() : []))
+      .catch(() => []);
     const res = await fetch(`./menu.json?t=${Date.now()}`);
     if (!res.ok) throw new Error(`menu.json を取得できませんでした（${res.status}）`);
     state.data = normalize(await res.json());
+    state.closures = normClosures(await closuresReq);
     if (!state.data.cafeterias.some((c) => c.days.length || (c.next_week && c.next_week.days.length))) {
       throw new Error("メニューのデータがまだありません。次の自動更新をお待ちください。");
     }
@@ -507,7 +569,15 @@ async function init() {
       state.day = "月";
     }
     // 日曜の案内は、どの週・曜日を見ていても正しい文言にして、日曜のあいだは出したままにする
-    if (!tk) showNotice("日曜日は献立がありません。");
+    const todayISO = isoOf(new Date());
+    const closedToday = state.data.cafeterias.map((c) => closureOn(todayISO, c.id));
+    if (closedToday.every(Boolean)) {
+      const c = closedToday[0];
+      const end = new Date(...c.to.split("-").map((n, i) => (i === 1 ? Number(n) - 1 : Number(n))));
+      showNotice(`${mdOf(c.to)}（${"日月火水木金土"[end.getDay()]}）まで${c.name}です。`);
+    } else if (!tk) {
+      showNotice("日曜日は献立がありません。");
+    }
 
     renderFilter();
     selectDay(state.day, false);
