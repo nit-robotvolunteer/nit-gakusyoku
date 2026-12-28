@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "updated_at": "2026-12-28 08:31",
+  "updated_at": "2026-12-28 11:41",
   "source_url": "https://nitsc.co.jp/cafeteria/",
   "cafeterias": [
     {
@@ -287,6 +287,7 @@
       "days": [],
       "weekly": [],
       "next_week": {
+        "week_start": "2027-01-04",
         "image_hash": "04777e49707181fb3f3ff401c39e496abe6b46a03c4b91516754008a06f452e4",
         "method": "gemini",
         "model": "gemini-3.5-flash-lite",
@@ -476,8 +477,7 @@
             "kcal": null,
             "allergens": []
           }
-        ],
-        "week_start": "2027-01-04"
+        ]
       }
     }
   ],
